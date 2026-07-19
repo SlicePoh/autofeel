@@ -1,1 +1,223 @@
-export {};
+import type { FieldMeta } from '../messaging/types';
+
+// ---------------------------------------------------------------------------
+// Security filters
+// ---------------------------------------------------------------------------
+
+const PASSWORD_PATTERNS = /password|passwd|pwd/i;
+
+function isSkippedField(el: Element): boolean {
+  if (!(el instanceof HTMLElement)) return false;
+
+  // Password fields
+  if (el instanceof HTMLInputElement && el.type === 'password') return true;
+  // Hidden fields
+  if (el instanceof HTMLInputElement && el.type === 'hidden') return true;
+  // Credit card fields
+  const ac = el.getAttribute('autocomplete') ?? '';
+  if (ac.includes('cc-')) return true;
+  // Name/id suggesting password
+  const name = el.getAttribute('name') ?? '';
+  const id = el.getAttribute('id') ?? '';
+  if (PASSWORD_PATTERNS.test(name) || PASSWORD_PATTERNS.test(id)) return true;
+
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Supported element check
+// ---------------------------------------------------------------------------
+
+function isSupportedField(el: Element): boolean {
+  if (isSkippedField(el)) return false;
+
+  const tag = el.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (el instanceof HTMLElement && el.isContentEditable) return true;
+  if (el.getAttribute('role') === 'textbox') return true;
+
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Label resolution
+// ---------------------------------------------------------------------------
+
+function resolveLabel(el: Element): string {
+  try {
+    // 1. Explicit <label for="id">
+    const elId = el.getAttribute('id');
+    if (elId) {
+      const explicit = document.querySelector(`label[for="${CSS.escape(elId)}"]`);
+      if (explicit?.textContent) return normalize(explicit.textContent);
+    }
+
+    // 2. Ancestor <label>
+    const ancestor = el.closest('label');
+    if (ancestor?.textContent) return normalize(ancestor.textContent);
+
+    // 3. aria-label
+    const ariaLabel = el.getAttribute('aria-label');
+    if (ariaLabel) return normalize(ariaLabel);
+
+    // 4. aria-labelledby
+    const labelledBy = el.getAttribute('aria-labelledby');
+    if (labelledBy) {
+      const parts = labelledBy
+        .split(/\s+/)
+        .map((refId) => document.getElementById(refId)?.textContent ?? '')
+        .filter(Boolean);
+      if (parts.length > 0) return normalize(parts.join(' '));
+    }
+
+    // 5. placeholder
+    const placeholder = (el as HTMLInputElement).placeholder;
+    if (placeholder) return normalize(placeholder);
+
+    // 6. Nearest preceding text
+    return nearestPrecedingText(el);
+  } catch {
+    return '';
+  }
+}
+
+function nearestPrecedingText(el: Element): string {
+  try {
+    const parent = el.parentElement;
+    if (!parent) return '';
+
+    const children = Array.from(parent.childNodes);
+    const elIndex = children.indexOf(el as ChildNode);
+
+    // Walk backwards from element
+    for (let i = elIndex - 1; i >= 0; i--) {
+      const node = children[i];
+      if (!node) continue;
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = normalize(node.textContent ?? '');
+        if (text) return text;
+      }
+      if (node instanceof HTMLElement) {
+        const tag = node.tagName;
+        if (tag === 'SPAN' || tag === 'DIV' || tag === 'P' || tag === 'STRONG' || tag === 'EM') {
+          const text = normalize(node.textContent ?? '');
+          if (text) return text;
+        }
+      }
+    }
+  } catch {
+    // DOM may change mid-read
+  }
+  return '';
+}
+
+// ---------------------------------------------------------------------------
+// Heading resolution
+// ---------------------------------------------------------------------------
+
+function findNearestHeading(el: Element): string {
+  try {
+    let current: Element | null = el;
+    let levels = 0;
+
+    while (current && levels < 10) {
+      // Check for legend (fieldset context)
+      if (current.tagName === 'FIELDSET') {
+        const legend = current.querySelector('legend');
+        if (legend?.textContent) return normalize(legend.textContent);
+      }
+
+      // Check siblings above
+      let sibling = current.previousElementSibling;
+      while (sibling) {
+        if (isHeading(sibling)) {
+          return normalize(sibling.textContent ?? '');
+        }
+        sibling = sibling.previousElementSibling;
+      }
+
+      // Stop at form boundary
+      if (current.tagName === 'FORM') break;
+
+      current = current.parentElement;
+      levels++;
+    }
+  } catch {
+    // DOM may change mid-read
+  }
+  return '';
+}
+
+function isHeading(el: Element): boolean {
+  const tag = el.tagName;
+  if (tag === 'H1' || tag === 'H2' || tag === 'H3' || tag === 'H4' || tag === 'H5' || tag === 'H6') return true;
+  if (tag === 'LEGEND') return true;
+  if (el.getAttribute('role') === 'heading') return true;
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Stable field ID generation
+// ---------------------------------------------------------------------------
+
+function generateFieldId(el: Element): string {
+  const path = location.pathname;
+  const name = el.getAttribute('name') ?? '';
+  const id = el.getAttribute('id') ?? '';
+
+  // Find form index
+  let formIndex = -1;
+  let fieldIndex = -1;
+  const form = el.closest('form');
+  if (form) {
+    const allForms = document.querySelectorAll('form');
+    allForms.forEach((f, i) => {
+      if (f === form) formIndex = i;
+    });
+    const fields = form.querySelectorAll('input, textarea, select, [contenteditable]');
+    fields.forEach((f, i) => {
+      if (f === el) fieldIndex = i;
+    });
+  }
+
+  return `${path}::f${formIndex}::i${fieldIndex}::${name || id || el.tagName}`;
+}
+
+// ---------------------------------------------------------------------------
+// Main detection
+// ---------------------------------------------------------------------------
+
+export function detectActiveField(): FieldMeta | null {
+  try {
+    const el = document.activeElement;
+    if (!el || el === document.body) return null;
+    if (!isSupportedField(el)) return null;
+
+    const isEditable = el instanceof HTMLElement && el.isContentEditable;
+
+    return {
+      fieldId: generateFieldId(el),
+      tagName: el.tagName,
+      inputType: (el as HTMLInputElement).type ?? (isEditable ? 'contenteditable' : 'text'),
+      name: el.getAttribute('name') ?? '',
+      id: el.getAttribute('id') ?? '',
+      placeholder: (el as HTMLInputElement).placeholder ?? '',
+      autocomplete: el.getAttribute('autocomplete') ?? '',
+      label: resolveLabel(el),
+      ariaLabel: el.getAttribute('aria-label') ?? '',
+      nearestHeading: findNearestHeading(el),
+      formAction: el.closest('form')?.getAttribute('action') ?? '',
+      isContentEditable: isEditable,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Utility
+// ---------------------------------------------------------------------------
+
+function normalize(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}

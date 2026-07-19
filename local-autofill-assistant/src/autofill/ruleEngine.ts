@@ -1,1 +1,165 @@
-export {};
+import type { FieldMeta, ProfileSlot } from '../messaging/types';
+import type { UserProfile } from '../storage/profileStore';
+
+// ---------------------------------------------------------------------------
+// Rule Match result
+// ---------------------------------------------------------------------------
+
+export interface RuleMatch {
+  slot: ProfileSlot;
+  value: string;
+  confidence: number;
+  source: 'rule';
+  matchedOn: string;
+}
+
+// ---------------------------------------------------------------------------
+// Autocomplete attribute → ProfileSlot (Priority 1, confidence 0.95)
+// ---------------------------------------------------------------------------
+
+const AUTOCOMPLETE_MAP: Record<string, ProfileSlot> = {
+  'email': 'email',
+  'tel': 'phone',
+  'tel-national': 'phone',
+  'tel-local': 'phone',
+  'given-name': 'firstName',
+  'family-name': 'lastName',
+  'name': 'fullName',
+  'organization': 'company',
+  'organization-title': 'jobTitle',
+  'street-address': 'address1',
+  'address-line1': 'address1',
+  'address-line2': 'address2',
+  'address-level2': 'city',
+  'address-level1': 'state',
+  'postal-code': 'postalCode',
+  'country': 'country',
+  'country-name': 'country',
+  'url': 'website',
+  'job-title': 'jobTitle',
+};
+
+// ---------------------------------------------------------------------------
+// Input type → ProfileSlot (Priority 2, confidence 0.85)
+// ---------------------------------------------------------------------------
+
+const INPUT_TYPE_MAP: Record<string, ProfileSlot> = {
+  'email': 'email',
+  'tel': 'phone',
+  'url': 'website',
+};
+
+// ---------------------------------------------------------------------------
+// Keyword patterns → ProfileSlot (Priority 3/4/5)
+// ---------------------------------------------------------------------------
+
+const KEYWORD_RULES: Array<{ patterns: RegExp; slot: ProfileSlot }> = [
+  { patterns: /\be[-_]?mail\b/i, slot: 'email' },
+  { patterns: /\b(phone|tel(?:ephone)?|mobile|cell)\b/i, slot: 'phone' },
+  { patterns: /\b(first[-_]?name|fname|given[-_]?name|given)\b/i, slot: 'firstName' },
+  { patterns: /\b(last[-_]?name|lname|family[-_]?name|family|surname)\b/i, slot: 'lastName' },
+  { patterns: /\b(full[-_]?name|fullname)\b/i, slot: 'fullName' },
+  { patterns: /\b(company|org(?:anization)?)\b/i, slot: 'company' },
+  { patterns: /\b(addr(?:ess)?[-_]?2|address[-_]?line[-_]?2|apt|suite|unit)\b/i, slot: 'address2' },
+  { patterns: /\b(addr(?:ess)?[-_]?1?|address[-_]?line[-_]?1|street)\b/i, slot: 'address1' },
+  { patterns: /\b(city|town|locality)\b/i, slot: 'city' },
+  { patterns: /\b(state|province|region)\b/i, slot: 'state' },
+  { patterns: /\b(zip(?:[-_]?code)?|postal(?:[-_]?code)?|postcode|pin[-_]?code)\b/i, slot: 'postalCode' },
+  { patterns: /\bcountry\b/i, slot: 'country' },
+  { patterns: /\b(website|homepage|web[-_]?site)\b/i, slot: 'website' },
+  { patterns: /\b(job[-_]?title|jobtitle|title|designation)\b/i, slot: 'jobTitle' },
+  { patterns: /\blinkedin\b/i, slot: 'linkedin' },
+  { patterns: /\b(bio|about|biography|description)\b/i, slot: 'bio' },
+  // "name" is last among keyword rules to avoid false positives over firstName/lastName
+  { patterns: /\bname\b/i, slot: 'fullName' },
+];
+
+// ---------------------------------------------------------------------------
+// Matching engine
+// ---------------------------------------------------------------------------
+
+export function matchFieldToProfile(
+  fieldMeta: FieldMeta,
+  profile: UserProfile,
+): RuleMatch | null {
+  const candidates: RuleMatch[] = [];
+
+  // Priority 1: autocomplete attribute
+  if (fieldMeta.autocomplete) {
+    // Strip section prefixes like "shipping " or "billing "
+    const ac = fieldMeta.autocomplete.replace(/^(shipping|billing)\s+/i, '').trim().toLowerCase();
+    const slot = AUTOCOMPLETE_MAP[ac];
+    if (slot) {
+      candidates.push(makeMatch(slot, profile, 0.95, `autocomplete="${fieldMeta.autocomplete}"`));
+    }
+  }
+
+  // Priority 2: input type
+  if (fieldMeta.inputType) {
+    const slot = INPUT_TYPE_MAP[fieldMeta.inputType.toLowerCase()];
+    if (slot) {
+      candidates.push(makeMatch(slot, profile, 0.85, `type="${fieldMeta.inputType}"`));
+    }
+  }
+
+  // Priority 3: name / id keywords (confidence 0.80)
+  for (const source of [fieldMeta.name, fieldMeta.id]) {
+    if (!source) continue;
+    for (const rule of KEYWORD_RULES) {
+      if (rule.patterns.test(source)) {
+        candidates.push(makeMatch(rule.slot, profile, 0.80, `name/id="${source}"`));
+        break; // one match per source string
+      }
+    }
+  }
+
+  // Priority 4: label text keywords (confidence 0.70)
+  if (fieldMeta.label) {
+    for (const rule of KEYWORD_RULES) {
+      if (rule.patterns.test(fieldMeta.label)) {
+        candidates.push(makeMatch(rule.slot, profile, 0.70, `label="${fieldMeta.label}"`));
+        break;
+      }
+    }
+  }
+
+  // Priority 5: placeholder keywords (confidence 0.60)
+  if (fieldMeta.placeholder) {
+    for (const rule of KEYWORD_RULES) {
+      if (rule.patterns.test(fieldMeta.placeholder)) {
+        candidates.push(makeMatch(rule.slot, profile, 0.60, `placeholder="${fieldMeta.placeholder}"`));
+        break;
+      }
+    }
+  }
+
+  // Pick highest confidence match
+  if (candidates.length === 0) return null;
+
+  candidates.sort((a, b) => b.confidence - a.confidence);
+  const best = candidates[0]!;
+
+  // Only return if the profile actually has a value for this slot
+  if (!best.value) return null;
+
+  return best;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function makeMatch(
+  slot: ProfileSlot,
+  profile: UserProfile,
+  confidence: number,
+  matchedOn: string,
+): RuleMatch {
+  const value = getProfileValue(slot, profile);
+  return { slot, value, confidence, source: 'rule', matchedOn };
+}
+
+function getProfileValue(slot: ProfileSlot, profile: UserProfile): string {
+  if (slot === 'unknown') return '';
+  return (profile[slot] as string) ?? '';
+}
