@@ -1,9 +1,11 @@
 import { onBackgroundMessage } from '../src/messaging/handlers';
 import type { BackgroundToContentMessage } from '../src/messaging/types';
 import { matchFieldToProfile } from '../src/autofill/ruleEngine';
-import { getDefaultProfile } from '../src/storage/indexedDb';
-import { logAcceptedSuggestion } from '../src/storage/indexedDb';
+import { classifyAndMatch } from '../src/autofill/fieldClassifier';
+import { getDefaultProfile, logAcceptedSuggestion } from '../src/storage/indexedDb';
 import { getSettings } from '../src/storage/settingsStore';
+
+const RULE_CONFIDENCE_THRESHOLD = 0.6;
 
 export default defineBackground(() => {
   console.log('AutoFeel background loaded', { id: browser.runtime.id });
@@ -11,7 +13,6 @@ export default defineBackground(() => {
   onBackgroundMessage(async (message, _sender): Promise<BackgroundToContentMessage> => {
     switch (message.type) {
       case 'DETECT_FIELD': {
-        // For now, just log — suggestion flow uses GET_SUGGESTION
         console.log('AutoFeel: field detected', message.fieldMeta.fieldId);
         return { type: 'SUGGESTION_RESULT', suggestion: null, source: 'rule', confidence: 0 };
       }
@@ -38,17 +39,33 @@ export default defineBackground(() => {
           return { type: 'SUGGESTION_RESULT', suggestion: null, source: 'rule', confidence: 0 };
         }
 
-        const match = matchFieldToProfile(message.fieldMeta, profile);
-        if (match && match.confidence >= 0.6) {
+        // Step 1: Try rule engine first
+        const ruleMatch = matchFieldToProfile(message.fieldMeta, profile);
+        if (ruleMatch && ruleMatch.confidence >= RULE_CONFIDENCE_THRESHOLD) {
           return {
             type: 'SUGGESTION_RESULT',
-            suggestion: match.value,
+            suggestion: ruleMatch.value,
             source: 'rule',
-            confidence: match.confidence,
+            confidence: ruleMatch.confidence,
           };
         }
 
-        // No confident match — AI will handle this in a future feature
+        // Step 2: Fall back to AI classification
+        try {
+          const aiMatch = await classifyAndMatch(message.fieldMeta, profile);
+          if (aiMatch) {
+            return {
+              type: 'SUGGESTION_RESULT',
+              suggestion: aiMatch.value,
+              source: 'ai',
+              confidence: aiMatch.confidence,
+            };
+          }
+        } catch (err) {
+          console.warn('AutoFeel: AI classification error in background', err);
+        }
+
+        // No match from either engine
         return { type: 'SUGGESTION_RESULT', suggestion: null, source: 'rule', confidence: 0 };
       }
 

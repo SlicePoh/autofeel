@@ -131,6 +131,17 @@ export type BackgroundToContentMessage = z.infer<typeof BackgroundToContentMessa
 // Background → AI Worker messages
 // ---------------------------------------------------------------------------
 
+export const LoadModelMessageSchema = z.object({
+  type: z.literal('LOAD_MODEL'),
+  requestId: z.string(),
+  modelType: z.enum(['classifier', 'generator']),
+});
+
+export const UnloadModelMessageSchema = z.object({
+  type: z.literal('UNLOAD_MODEL'),
+  requestId: z.string(),
+});
+
 export const ClassifyFieldMessageSchema = z.object({
   type: z.literal('CLASSIFY_FIELD'),
   requestId: z.string(),
@@ -152,6 +163,8 @@ export const GenerateCompletionMessageSchema = z.object({
 });
 
 export const BackgroundToWorkerMessageSchema = z.discriminatedUnion('type', [
+  LoadModelMessageSchema,
+  UnloadModelMessageSchema,
   ClassifyFieldMessageSchema,
   GenerateRepliesMessageSchema,
   GenerateCompletionMessageSchema,
@@ -178,12 +191,21 @@ export const GenerationResultSchema = z.object({
 
 export const ModelProgressSchema = z.object({
   type: z.literal('MODEL_PROGRESS'),
-  stage: z.string(),
+  requestId: z.string(),
+  modelType: z.enum(['classifier', 'generator']),
+  stage: z.enum(['downloading', 'loading', 'ready']),
   progress: z.number(),
 });
 
 export const ModelReadySchema = z.object({
   type: z.literal('MODEL_READY'),
+  requestId: z.string(),
+  modelType: z.enum(['classifier', 'generator']),
+});
+
+export const ModelUnloadedSchema = z.object({
+  type: z.literal('MODEL_UNLOADED'),
+  requestId: z.string(),
 });
 
 export const WorkerErrorSchema = z.object({
@@ -197,6 +219,7 @@ export const WorkerToBackgroundMessageSchema = z.discriminatedUnion('type', [
   GenerationResultSchema,
   ModelProgressSchema,
   ModelReadySchema,
+  ModelUnloadedSchema,
   WorkerErrorSchema,
 ]);
 
