@@ -1,6 +1,6 @@
 # AutoFeel — Build Progress
 
-> Last updated: 2026-07-19 (end of session 1)
+> Last updated: 2026-07-19 (end of session 3 — all features complete)
 
 ## Completed Features (Phase 1–3)
 
@@ -86,14 +86,7 @@
 
 ## Not Started (Phase 4–5)
 
-| # | Feature | Key Tech |
-|---|---------|----------|
-| 09 | AI Worker Infrastructure | Web Worker, model loading, WebGPU → WASM fallback |
-| 10 | AI Field Classification | Transformers.js for ambiguous fields |
-| 11 | Reply Suggestions | Selected text → WebLLM → reply drafts |
-| 12 | Cursor Autocomplete | Ghost text inline completion |
-| 13 | Settings & Feature Flags | Granular controls in options page |
-| 14 | Testing & Polish | Vitest + Playwright |
+All features complete! See below.
 
 ## Key Decisions & Gotchas
 
@@ -128,8 +121,58 @@ Files with real implementation (not just `export {}`):
 | `src/components/SuggestionCard.tsx` | ✅ Complete |
 
 Placeholder files (still `export {}`):
-`fieldClassifier.ts`, `selectionContext.ts`, `cursorContext.ts`, `modelManager.ts`, `prompts.ts`, `inference.worker.ts`, `generation.ts`, `ReplySuggestions.tsx`, `ModelDownload.tsx`, `types/index.ts`
+`types/index.ts`
+
+## Completed in Sessions 2–3
+
+### Feature 09 — AI Worker Infrastructure ✅
+- **Branch:** `feature-9-10`
+- `src/ai/inference.worker.ts` — Web Worker with LOAD_MODEL, CLASSIFY_FIELD, GENERATE_REPLIES, GENERATE_COMPLETION, UNLOAD_MODEL handlers
+- `src/ai/modelManager.ts` — Promise-based API over worker postMessage with timeouts (30s classify, 60s generate, 120s load)
+- Classifier: @huggingface/transformers zero-shot pipeline
+- Generator: @mlc-ai/web-llm (Llama-3.2-1B-Instruct-q4f16_1-MLC)
+
+### Feature 10 — AI Field Classification ✅
+- **Branch:** `feature-9-10`
+- `src/autofill/fieldClassifier.ts` — Builds candidate text from FieldMeta, calls modelManager.classifyField()
+- Background.ts updated: rule engine first → if no match, AI classification → threshold gate
+
+### Feature 11 — Reply Suggestions ✅
+- **Branch:** `feature-11-12`
+- `src/context/selectionContext.ts` — Captures selected text, surrounding context, page metadata
+- `src/ai/prompts.ts` — System/user prompts for reply generation and cursor completion
+- `src/components/ReplySuggestions.tsx` — Shadow DOM panel with loading skeleton, copy/insert actions
+- Content script: mouseup handler (300ms debounce) triggers reply suggestions for text selections
+
+### Feature 12 — Cursor Autocomplete ✅
+- **Branch:** `feature-11-12`
+- `src/context/cursorContext.ts` — Extracts preceding text (max 300 chars, min 20) from textarea/contenteditable
+- `src/ai/generation.ts` — GhostTextManager: textarea overlay + contenteditable inline span, Tab=accept, Escape=dismiss
+- Content script: input handler (800ms debounce, 2s cooldown) triggers completions
+
+### Feature 13 — Settings & Feature Flags ✅
+- **Branch:** `feature-13-14`
+- `entrypoints/options/App.tsx` — Full tabbed options page (Profile + Settings tabs)
+  - General toggles, Feature toggles, AI threshold sliders
+  - Privacy: blocked domains, clear history, export data, delete all
+  - Model Management: unload button with status display
+- `entrypoints/popup/App.tsx` — Quick-access popup with domain-specific blocking, feature toggles, status indicator
+- `src/storage/settingsStore.ts` — Added ruleConfidenceThreshold (0.6) and aiConfidenceThreshold (0.5)
+- Background.ts uses configurable thresholds from settings
+
+### Feature 14 — Testing & Polish ✅
+- **Branch:** `feature-13-14`
+- `vitest.config.ts` — jsdom environment, v8 coverage, setup file
+- `tests/setup.ts` — Mocks browser APIs, fake-indexeddb, CSS.escape polyfill
+- `src/autofill/ruleEngine.test.ts` — 28 tests covering all rule tiers + edge cases
+- `src/autofill/fieldDetector.test.ts` — 16 tests: security filters, supported fields, label resolution, metadata
+- `src/messaging/types.test.ts` — 24 tests: all Zod schemas validate/reject correctly
+- `tests/fixtures/test-form.html` — E2E fixture with standard forms, ambiguous fields, security fields, contenteditable, textarea
+- All 68 tests passing, TypeScript compiles clean, WXT build succeeds (87.97 MB)
 
 ## Next Steps
 
-Start with **Feature 09 — AI Worker Infrastructure** (see `features/09-ai-worker/SKILL.md`). This sets up the Web Worker, model manager, and WebGPU/WASM detection needed by features 10–12.
+All 14 features are implemented. Potential future work:
+- E2E tests with Playwright (requires browser extension testing setup)
+- Performance optimization (reduce bundle size, lazy-load AI models)
+- Publish to Chrome Web Store

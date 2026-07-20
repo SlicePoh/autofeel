@@ -12,6 +12,8 @@ export const SettingsSchema = z.object({
   modelChoice: z.enum(['transformers', 'webllm']).default('webllm'),
   blockedDomains: z.array(z.string()).default([]),
   showIndicator: z.boolean().default(true),
+  ruleConfidenceThreshold: z.number().min(0.3).max(0.99).default(0.6),
+  aiConfidenceThreshold: z.number().min(0.3).max(0.99).default(0.5),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;

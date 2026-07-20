@@ -1,6 +1,4 @@
-// ---------------------------------------------------------------------------
 // Selection context — captures text selection + surrounding context
-// ---------------------------------------------------------------------------
 
 export interface SelectionContext {
   selectedText: string;

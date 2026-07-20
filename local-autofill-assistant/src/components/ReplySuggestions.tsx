@@ -1,8 +1,6 @@
 import { computePosition, flip, shift, offset, autoUpdate } from '@floating-ui/dom';
 
-// ---------------------------------------------------------------------------
 // Styles for reply suggestions (inside Shadow DOM)
-// ---------------------------------------------------------------------------
 
 const REPLY_STYLES = `
   :host {
@@ -138,9 +136,9 @@ const REPLY_STYLES = `
   }
 `;
 
-// ---------------------------------------------------------------------------
+
 // Reply Suggestion Panel Manager — Shadow DOM based
-// ---------------------------------------------------------------------------
+
 
 export interface ReplySuggestionCallbacks {
   onInsert: (reply: string) => void;
@@ -379,9 +377,9 @@ export class ReplySuggestionsManager {
   }
 }
 
-// ---------------------------------------------------------------------------
+
 // Utility
-// ---------------------------------------------------------------------------
+
 
 function escapeHtml(text: string): string {
   const div = document.createElement('div');

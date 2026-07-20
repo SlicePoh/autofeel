@@ -1,9 +1,7 @@
 import { detectActiveField } from '../autofill/fieldDetector';
 import type { FieldMeta } from '../messaging/types';
 
-// ---------------------------------------------------------------------------
 // Cursor context — captures text before cursor + field metadata
-// ---------------------------------------------------------------------------
 
 export interface CursorContext {
   precedingText: string;

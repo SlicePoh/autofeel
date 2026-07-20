@@ -7,8 +7,6 @@ import { getSettings } from '../src/storage/settingsStore';
 import { generateReplies, generateCompletion } from '../src/ai/modelManager';
 import { sanitizeModelOutput } from '../src/ai/prompts';
 
-const RULE_CONFIDENCE_THRESHOLD = 0.6;
-
 export default defineBackground(() => {
   console.log('AutoFeel background loaded', { id: browser.runtime.id });
 
@@ -41,9 +39,9 @@ export default defineBackground(() => {
           return { type: 'SUGGESTION_RESULT', suggestion: null, source: 'rule', confidence: 0 };
         }
 
-        // Step 1: Try rule engine first
+        // Step 1: Try rule engine first (use configurable threshold)
         const ruleMatch = matchFieldToProfile(message.fieldMeta, profile);
-        if (ruleMatch && ruleMatch.confidence >= RULE_CONFIDENCE_THRESHOLD) {
+        if (ruleMatch && ruleMatch.confidence >= settings.ruleConfidenceThreshold) {
           return {
             type: 'SUGGESTION_RESULT',
             suggestion: ruleMatch.value,
@@ -55,7 +53,7 @@ export default defineBackground(() => {
         // Step 2: Fall back to AI classification
         try {
           const aiMatch = await classifyAndMatch(message.fieldMeta, profile);
-          if (aiMatch) {
+          if (aiMatch && aiMatch.confidence >= settings.aiConfidenceThreshold) {
             return {
               type: 'SUGGESTION_RESULT',
               suggestion: aiMatch.value,
