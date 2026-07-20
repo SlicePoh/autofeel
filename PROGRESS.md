@@ -1,0 +1,135 @@
+# AutoFeel — Build Progress
+
+> Last updated: 2026-07-19 (end of session 1)
+
+## Completed Features (Phase 1–3)
+
+### Feature 01 — Extension Shell ✅
+- **Branch:** `feature-01-shell` (merged)
+- Initialized WXT 0.20.27 project with React + TypeScript (`local-autofill-assistant/`)
+- Configured Tailwind CSS v4 via `@tailwindcss/vite` plugin in `wxt.config.ts`
+- Manifest V3 with permissions `["storage", "activeTab"]`, extension name "AutoFeel"
+- Popup and Options pages scaffolded
+
+### Feature 02 — Messaging & Types ✅
+- **Branch:** `feature-02-messaging` (merged)
+- `src/messaging/types.ts` — All Zod schemas for message contracts:
+  - `ProfileSlotSchema` (17 slots + 'unknown')
+  - `FieldMetaSchema` (12 DOM metadata fields)
+  - `ContentToBackgroundMessageSchema` (5 discriminated union message types)
+  - `BackgroundToContentMessageSchema` (4 response types)
+  - `BackgroundToWorkerMessageSchema` (3 types with requestId)
+  - `WorkerToBackgroundMessageSchema` (5 types)
+- `src/messaging/handlers.ts` — Typed wrappers: `sendToBackground()`, `sendToContentScript()`, `onBackgroundMessage()` (Zod-validates, returns ERROR on malformed), `onContentMessage()`
+- Uses `Browser.runtime.MessageSender` from `'wxt/browser'` (lowercase `runtime`)
+
+### Feature 03 — Storage Layer ✅
+- **Branch:** `feature-03-storage` (merged)
+- `src/storage/profileStore.ts` — Zod schemas: `UserProfileSchema` (18 string fields), `ReplyTemplateSchema`, `AcceptedSuggestionSchema`, `createDefaultProfile()` helper
+- `src/storage/indexedDb.ts` — IndexedDB via `idb`: database `autofeel-db` v1, stores: profiles (keyPath: id), replyTemplates (keyPath: id), acceptedSuggestions (autoIncrement). Lazy singleton `getDb()`. All reads validated with Zod `safeParse`.
+- `src/storage/settingsStore.ts` — `chrome.storage.local` wrapper: `SettingsSchema` (enabled, enableAutofill, enableReplySuggestions, enableCursorCompletion, modelChoice, blockedDomains, showIndicator). `getSettings()`, `updateSettings()`, `onSettingsChanged()`.
+
+### Feature 04 — Profile Management UI ✅
+- **Branch:** `feature-04-profile` (merged)
+- `entrypoints/options/App.tsx` — Full profile editing UI:
+  - 3 sections: Personal, Address, Professional
+  - Auto-save on blur with toast notification
+  - Zod validation on email/URL fields
+  - JSON export/import for profile data
+  - Reply Templates section with full CRUD
+
+### Feature 05 — DOM Field Detection ✅
+- **Branch:** `feature-05-field-detection` (merged)
+- `src/autofill/fieldDetector.ts` — `detectActiveField(): FieldMeta | null`:
+  - Security: skips password, hidden, and credit card fields
+  - Label resolution: 6 strategies in priority order
+  - Heading resolution: walks DOM up to 10 levels
+  - Stable `fieldId` from URL + form index + field index + name/id
+  - Defensive try/catch throughout
+- `src/context/domContext.ts` — `extractDOMContext(element): DOMContext` with formHeading, siblingLabels, formAction, pageTitle, domain
+
+### Feature 06 — Rule Engine ✅
+- **Branch:** `feature-06-rule-engine` (merged)
+- `src/autofill/ruleEngine.ts` — `matchFieldToProfile(fieldMeta, profile): RuleMatch | null`:
+  - 5-tier matching: autocomplete (0.95) → input type (0.85) → name/id keywords (0.80) → label text (0.70) → placeholder (0.60)
+  - Returns highest confidence match, null if profile has no value for matched slot
+  - `RuleMatch` type: `{ slot, value, confidence, source: 'rule', matchedOn }`
+- `entrypoints/background.ts` — Handles all message types:
+  - `GET_SUGGESTION`: settings check → domain block → load profile → rule engine → return result (confidence threshold ≥ 0.6)
+  - `ACCEPT_SUGGESTION`: logs to IndexedDB
+  - `GET_REPLY_SUGGESTIONS` and `GET_CURSOR_COMPLETION`: placeholder handlers
+
+### Feature 07 — Floating Suggestion UI ✅
+- **Branch:** `feature-7-8` (pushed)
+- `src/components/SuggestionCard.tsx` — `SuggestionCardManager` class:
+  - Shadow DOM isolation (`<div id="autofeel-host">` with `z-index: 2147483647`)
+  - Self-contained CSS (light + dark mode via `prefers-color-scheme`, reduced motion)
+  - Card shows: slot label, source badge (⚡ Rule / ✦ AI), value (truncated 60 chars)
+  - Accept / Edit / Dismiss buttons
+  - Edit mode: inline input field, Enter to accept
+  - `@floating-ui/dom`: `computePosition` with `flip()`, `shift()`, `offset(4)`, `autoUpdate()`
+  - Keyboard: Tab = accept, Escape = dismiss (capturing phase)
+  - Outside click via `composedPath()` check
+
+### Feature 08 — Autofill Integration ✅
+- **Branch:** `feature-7-8` (pushed, combined with Feature 07)
+- `src/autofill/insertSuggestion.ts` — `insertValue(element, value)`:
+  - Input/textarea: sets `.value` + dispatches `input`/`change` events (React/Vue/Angular compat)
+  - Contenteditable: `execCommand('insertText')` with textContent fallback
+  - Never auto-submits
+- `src/autofill/autofillEngine.ts` — Coordination: `requestSuggestion()` and `reportAccepted()`
+- `entrypoints/content.ts` — Full end-to-end flow:
+  - `focusin` → 150ms debounce → detect field → request suggestion → show card
+  - Accept → insert value → report to background → hide card
+  - `focusout` → delayed dismiss (100ms for card interaction)
+  - Null safety: verifies same field is still focused after async request
+
+## Not Started (Phase 4–5)
+
+| # | Feature | Key Tech |
+|---|---------|----------|
+| 09 | AI Worker Infrastructure | Web Worker, model loading, WebGPU → WASM fallback |
+| 10 | AI Field Classification | Transformers.js for ambiguous fields |
+| 11 | Reply Suggestions | Selected text → WebLLM → reply drafts |
+| 12 | Cursor Autocomplete | Ghost text inline completion |
+| 13 | Settings & Feature Flags | Granular controls in options page |
+| 14 | Testing & Polish | Vitest + Playwright |
+
+## Key Decisions & Gotchas
+
+- **React 19**: `useRef<ReturnType<typeof setTimeout>>()` requires initial value → use `useRef<... | null>(null)`
+- **WXT browser types**: It's `Browser.runtime.MessageSender` (lowercase `runtime`), imported from `'wxt/browser'`
+- **Tailwind v4**: No `tailwind.config.ts` — uses `@import "tailwindcss"` in CSS and `@tailwindcss/vite` plugin
+- **Shadow DOM CSS**: SuggestionCard uses inline styles, not Tailwind (isolated from host page)
+- **TypeScript strict**: `noUncheckedIndexedAccess` and `forceConsistentCasingInFileNames` enabled
+- **Build output**: ~470 KB total (content script ~99 KB with Floating UI bundled)
+
+## File Inventory
+
+Files with real implementation (not just `export {}`):
+
+| File | Status |
+|------|--------|
+| `wxt.config.ts` | ✅ Complete |
+| `entrypoints/background.ts` | ✅ Complete (rule path; AI placeholders) |
+| `entrypoints/content.ts` | ✅ Complete |
+| `entrypoints/popup/App.tsx` | ✅ Simple (name + "Open Settings" link) |
+| `entrypoints/options/App.tsx` | ✅ Complete (profile + templates) |
+| `src/messaging/types.ts` | ✅ Complete |
+| `src/messaging/handlers.ts` | ✅ Complete |
+| `src/storage/profileStore.ts` | ✅ Complete |
+| `src/storage/indexedDb.ts` | ✅ Complete |
+| `src/storage/settingsStore.ts` | ✅ Complete |
+| `src/autofill/fieldDetector.ts` | ✅ Complete |
+| `src/autofill/ruleEngine.ts` | ✅ Complete |
+| `src/autofill/autofillEngine.ts` | ✅ Complete |
+| `src/autofill/insertSuggestion.ts` | ✅ Complete |
+| `src/context/domContext.ts` | ✅ Complete |
+| `src/components/SuggestionCard.tsx` | ✅ Complete |
+
+Placeholder files (still `export {}`):
+`fieldClassifier.ts`, `selectionContext.ts`, `cursorContext.ts`, `modelManager.ts`, `prompts.ts`, `inference.worker.ts`, `generation.ts`, `ReplySuggestions.tsx`, `ModelDownload.tsx`, `types/index.ts`
+
+## Next Steps
+
+Start with **Feature 09 — AI Worker Infrastructure** (see `features/09-ai-worker/SKILL.md`). This sets up the Web Worker, model manager, and WebGPU/WASM detection needed by features 10–12.
