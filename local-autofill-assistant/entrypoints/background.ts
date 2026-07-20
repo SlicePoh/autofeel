@@ -4,6 +4,8 @@ import { matchFieldToProfile } from '../src/autofill/ruleEngine';
 import { classifyAndMatch } from '../src/autofill/fieldClassifier';
 import { getDefaultProfile, logAcceptedSuggestion } from '../src/storage/indexedDb';
 import { getSettings } from '../src/storage/settingsStore';
+import { generateReplies, generateCompletion } from '../src/ai/modelManager';
+import { sanitizeModelOutput } from '../src/ai/prompts';
 
 const RULE_CONFIDENCE_THRESHOLD = 0.6;
 
@@ -86,13 +88,40 @@ export default defineBackground(() => {
       }
 
       case 'GET_REPLY_SUGGESTIONS': {
-        // Placeholder — AI feature not yet implemented
-        return { type: 'REPLY_RESULT', replies: [] };
+        const settings = await getSettings();
+        if (!settings.enabled || !settings.enableReplySuggestions) {
+          return { type: 'REPLY_RESULT', replies: [] };
+        }
+
+        try {
+          const replies = await generateReplies(
+            message.selectedText,
+            message.context,
+          );
+          const sanitized = replies.map(sanitizeModelOutput).filter((r) => r.length > 0);
+          return { type: 'REPLY_RESULT', replies: sanitized.slice(0, 3) };
+        } catch (err) {
+          console.warn('AutoFeel: reply generation failed', err);
+          return { type: 'REPLY_RESULT', replies: [] };
+        }
       }
 
       case 'GET_CURSOR_COMPLETION': {
-        // Placeholder — AI feature not yet implemented
-        return { type: 'COMPLETION_RESULT', completion: '' };
+        const settings = await getSettings();
+        if (!settings.enabled || !settings.enableCursorCompletion) {
+          return { type: 'COMPLETION_RESULT', completion: '' };
+        }
+
+        try {
+          const completion = await generateCompletion(
+            message.precedingText,
+            message.context,
+          );
+          return { type: 'COMPLETION_RESULT', completion: sanitizeModelOutput(completion) };
+        } catch (err) {
+          console.warn('AutoFeel: cursor completion failed', err);
+          return { type: 'COMPLETION_RESULT', completion: '' };
+        }
       }
     }
   });

@@ -19,32 +19,41 @@ Return JSON:
 }
 
 // ---------------------------------------------------------------------------
-// Reply generation prompt (Feature 11 placeholder)
+// Reply generation prompt
 // ---------------------------------------------------------------------------
 
 export function buildReplyPrompt(
   selectedText: string,
-  tone: string,
+  context: string,
 ): string {
-  return `Write a ${tone} reply to the following message. Keep it to 2-3 sentences maximum.
+  return `Write 3 short reply suggestions to the following message.
+Tone: helpful, concise, natural.
+Do not use hashtags or emojis.
+Keep each reply under 2 sentences.
+
+Context: ${context.slice(0, 200)}
 
 Message:
-"${selectedText}"
+"${selectedText.slice(0, 500)}"
 
-Reply:`;
+Return ONLY a JSON array of 3 strings:
+["reply1", "reply2", "reply3"]`;
 }
 
 // ---------------------------------------------------------------------------
-// Cursor completion prompt (Feature 12 placeholder)
+// Cursor completion prompt
 // ---------------------------------------------------------------------------
 
 export function buildCompletionPrompt(
   precedingText: string,
+  context: string,
 ): string {
-  return `Complete the following text naturally. Write only the completion, not the original text. Keep it to 1-2 sentences.
+  return `Complete the following text naturally. Write only the completion, not the original text. Keep it under 1 sentence.
+
+Context: ${context.slice(0, 200)}
 
 Text so far:
-"${precedingText}"
+"${precedingText.slice(-300)}"
 
 Completion:`;
 }

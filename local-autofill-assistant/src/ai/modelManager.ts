@@ -37,6 +37,7 @@ interface PendingRequest {
 // ---------------------------------------------------------------------------
 
 const CLASSIFICATION_TIMEOUT_MS = 30_000;
+const GENERATION_TIMEOUT_MS = 60_000;
 const LOAD_MODEL_TIMEOUT_MS = 120_000; // model downloads can be slow
 
 // ---------------------------------------------------------------------------
@@ -203,16 +204,31 @@ export async function generateReplies(
   text: string,
   context: string,
 ): Promise<string[]> {
-  // Placeholder — will be implemented in Feature 11
-  throw new Error('Reply generation not yet implemented');
+  await ensureModelLoaded('generator');
+
+  const result = await sendToWorker<string | string[]>(
+    { type: 'GENERATE_REPLIES', selectedText: text, context },
+    GENERATION_TIMEOUT_MS,
+  );
+
+  // Normalize — worker may return string[] directly or a single string
+  if (Array.isArray(result)) return result;
+  return [result];
 }
 
 export async function generateCompletion(
   text: string,
   context: string,
 ): Promise<string> {
-  // Placeholder — will be implemented in Feature 12
-  throw new Error('Completion generation not yet implemented');
+  await ensureModelLoaded('generator');
+
+  const result = await sendToWorker<string | string[]>(
+    { type: 'GENERATE_COMPLETION', precedingText: text, context },
+    GENERATION_TIMEOUT_MS,
+  );
+
+  if (typeof result === 'string') return result;
+  return result[0] ?? '';
 }
 
 export function getModelStatus(): ModelStatus {
