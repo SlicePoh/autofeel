@@ -59,16 +59,33 @@ const KEYWORD_RULES: Array<{ patterns: RegExp; slot: ProfileSlot }> = [
   { patterns: /\b(first[-_]?name|fname|given[-_]?name|given)\b/i, slot: 'firstName' },
   { patterns: /\b(last[-_]?name|lname|family[-_]?name|family|surname)\b/i, slot: 'lastName' },
   { patterns: /\b(full[-_]?name|fullname)\b/i, slot: 'fullName' },
-  { patterns: /\b(company|org(?:anization)?)\b/i, slot: 'company' },
+  { patterns: /\b(date[-_]?of[-_]?birth|dob|birth[-_]?date|birthday)\b/i, slot: 'dateOfBirth' },
+  { patterns: /\bgender\b/i, slot: 'gender' },
+  { patterns: /\b(nationality|citizenship)\b/i, slot: 'nationality' },
+  { patterns: /\b(company|org(?:anization)?|employer)\b/i, slot: 'company' },
   { patterns: /\b(addr(?:ess)?[-_]?2|address[-_]?line[-_]?2|apt|suite|unit)\b/i, slot: 'address2' },
   { patterns: /\b(addr(?:ess)?[-_]?1?|address[-_]?line[-_]?1|street)\b/i, slot: 'address1' },
   { patterns: /\b(city|town|locality)\b/i, slot: 'city' },
   { patterns: /\b(state|province|region)\b/i, slot: 'state' },
   { patterns: /\b(zip(?:[-_]?code)?|postal(?:[-_]?code)?|postcode|pin[-_]?code)\b/i, slot: 'postalCode' },
   { patterns: /\bcountry\b/i, slot: 'country' },
+  { patterns: /\b(university|college|school|institution|alma[-_]?mater)\b/i, slot: 'university' },
+  { patterns: /\b(degree|qualification)\b/i, slot: 'degree' },
+  { patterns: /\b(field[-_]?of[-_]?study|major|specialization|concentration)\b/i, slot: 'fieldOfStudy' },
+  { patterns: /\b(graduation[-_]?year|grad[-_]?year|year[-_]?of[-_]?graduation|passing[-_]?year)\b/i, slot: 'graduationYear' },
+  { patterns: /\b(gpa|cgpa|grade[-_]?point|percentage)\b/i, slot: 'gpa' },
+  { patterns: /\b(years[-_]?of[-_]?experience|experience[-_]?years|total[-_]?experience)\b/i, slot: 'yearsOfExperience' },
+  { patterns: /\b(skills|technical[-_]?skills|key[-_]?skills|competencies)\b/i, slot: 'skills' },
   { patterns: /\b(website|homepage|web[-_]?site)\b/i, slot: 'website' },
-  { patterns: /\b(job[-_]?title|jobtitle|title|designation)\b/i, slot: 'jobTitle' },
+  { patterns: /\b(job[-_]?title|jobtitle|title|designation|position)\b/i, slot: 'jobTitle' },
   { patterns: /\blinkedin\b/i, slot: 'linkedin' },
+  { patterns: /\bgithub\b/i, slot: 'github' },
+  { patterns: /\b(portfolio|personal[-_]?site)\b/i, slot: 'portfolio' },
+  { patterns: /\b(objective|career[-_]?objective|summary)\b/i, slot: 'objective' },
+  { patterns: /\b(achievements?|accomplishments?|awards?)\b/i, slot: 'achievements' },
+  { patterns: /\b(certifications?|licenses?|credentials?)\b/i, slot: 'certifications' },
+  { patterns: /\b(languages?[-_]?(spoken|known)?)\b/i, slot: 'languages' },
+  { patterns: /\b(references?|referees?)\b/i, slot: 'references' },
   { patterns: /\b(bio|about|biography|description)\b/i, slot: 'bio' },
   // "name" is last among keyword rules to avoid false positives over firstName/lastName
   { patterns: /\bname\b/i, slot: 'fullName' },
@@ -161,5 +178,9 @@ function makeMatch(
 
 function getProfileValue(slot: ProfileSlot, profile: UserProfile): string {
   if (slot === 'unknown') return '';
-  return (profile[slot] as string) ?? '';
+  if (slot in profile) {
+    return (profile[slot as keyof UserProfile] as string) ?? '';
+  }
+  // Check custom fields as fallback
+  return profile.customFields?.[slot] ?? '';
 }

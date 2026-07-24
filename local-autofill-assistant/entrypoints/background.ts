@@ -2,10 +2,11 @@ import { onBackgroundMessage } from '../src/messaging/handlers';
 import type { BackgroundToContentMessage } from '../src/messaging/types';
 import { matchFieldToProfile } from '../src/autofill/ruleEngine';
 import { classifyAndMatch } from '../src/autofill/fieldClassifier';
-import { getDefaultProfile, logAcceptedSuggestion } from '../src/storage/indexedDb';
+import { getDefaultProfile, logAcceptedSuggestion, searchKnowledge, saveKnowledgeEntry, incrementKnowledgeUsage } from '../src/storage/indexedDb';
 import { getSettings } from '../src/storage/settingsStore';
 import { generateReplies, generateCompletion } from '../src/ai/modelManager';
 import { sanitizeModelOutput } from '../src/ai/prompts';
+import type { KnowledgeEntry } from '../src/storage/profileStore';
 
 export default defineBackground(() => {
   console.log('AutoFeel background loaded', { id: browser.runtime.id });
@@ -50,7 +51,30 @@ export default defineBackground(() => {
           };
         }
 
-        // Step 2: Fall back to AI classification
+        // Step 2: Check knowledge base for similar questions
+        const fieldContext = [
+          message.fieldMeta.label,
+          message.fieldMeta.name,
+          message.fieldMeta.placeholder,
+          message.fieldMeta.nearestHeading,
+          message.fieldMeta.ariaLabel,
+        ].filter(Boolean).join(' ');
+
+        if (fieldContext.trim().length > 3) {
+          const knowledgeMatches = await searchKnowledge(fieldContext);
+          if (knowledgeMatches.length > 0) {
+            const best = knowledgeMatches[0]!;
+            await incrementKnowledgeUsage(best.id);
+            return {
+              type: 'SUGGESTION_RESULT',
+              suggestion: best.answer,
+              source: 'knowledge',
+              confidence: 0.75,
+            };
+          }
+        }
+
+        // Step 3: Fall back to AI classification
         try {
           const aiMatch = await classifyAndMatch(message.fieldMeta, profile);
           if (aiMatch && aiMatch.confidence >= settings.aiConfidenceThreshold) {
@@ -82,6 +106,23 @@ export default defineBackground(() => {
           source: 'rule',
           timestamp: Date.now(),
         });
+        return { type: 'SUGGESTION_RESULT', suggestion: null, source: 'rule', confidence: 0 };
+      }
+
+      case 'SAVE_KNOWLEDGE': {
+        const keywords = extractKeywords(message.question);
+        const entry: KnowledgeEntry = {
+          id: crypto.randomUUID(),
+          question: message.question,
+          answer: message.answer,
+          keywords,
+          domain: message.domain,
+          category: message.category,
+          usageCount: 0,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        };
+        await saveKnowledgeEntry(entry);
         return { type: 'SUGGESTION_RESULT', suggestion: null, source: 'rule', confidence: 0 };
       }
 
@@ -124,3 +165,33 @@ export default defineBackground(() => {
     }
   });
 });
+
+// ---------------------------------------------------------------------------
+// Helper: extract keywords from question text
+// ---------------------------------------------------------------------------
+
+const STOP_WORDS = new Set([
+  'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+  'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could',
+  'should', 'may', 'might', 'shall', 'can', 'to', 'of', 'in', 'for',
+  'on', 'with', 'at', 'by', 'from', 'as', 'into', 'about', 'between',
+  'through', 'during', 'before', 'after', 'above', 'below', 'up', 'down',
+  'and', 'but', 'or', 'nor', 'not', 'so', 'yet', 'both', 'either',
+  'neither', 'each', 'every', 'all', 'any', 'few', 'more', 'most',
+  'other', 'some', 'such', 'no', 'only', 'own', 'same', 'than', 'too',
+  'very', 'just', 'because', 'if', 'when', 'where', 'how', 'what',
+  'which', 'who', 'whom', 'this', 'that', 'these', 'those', 'it', 'its',
+  'your', 'you', 'we', 'our', 'their', 'my', 'me', 'him', 'her', 'us',
+  'them', 'please', 'enter', 'provide', 'describe', 'explain', 'write',
+  'tell', 'give', 'words', 'characters', 'minimum', 'maximum',
+]);
+
+function extractKeywords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !STOP_WORDS.has(w))
+    .filter((w, i, arr) => arr.indexOf(w) === i) // deduplicate
+    .slice(0, 20);
+}

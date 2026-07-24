@@ -1,6 +1,6 @@
 # AutoFeel — Build Progress
 
-> Last updated: 2026-07-19 (end of session 3 — all features complete)
+> Last updated: 2026-07-25 (session 4 — runtime usage + manual testing guidance)
 
 ## Completed Features (Phase 1–3)
 
@@ -169,6 +169,17 @@ Placeholder files (still `export {}`):
 - `src/messaging/types.test.ts` — 24 tests: all Zod schemas validate/reject correctly
 - `tests/fixtures/test-form.html` — E2E fixture with standard forms, ambiguous fields, security fields, contenteditable, textarea
 - All 68 tests passing, TypeScript compiles clean, WXT build succeeds (87.97 MB)
+
+## Runtime & Manual Testing Notes (Session 4)
+
+- **How to run locally:** Start WXT dev mode from `local-autofill-assistant/` with `npm run dev`, then load `.output/chrome-mv3` as an unpacked extension in Chrome.
+- **Autofill behavior:** The extension does not silently fill fields on focus. It shows a floating suggestion card after ~150 ms on supported fields, and the user must accept the suggestion via click or `Tab`.
+- **Profile requirement:** A default profile is auto-created, but all fields start blank. Autofill only appears when the matched profile slot has a non-empty value.
+- **Supported autofill targets:** Standard `input`, `textarea`, `select`, and `contenteditable` fields. Password, hidden, and credit-card-like fields are intentionally skipped.
+- **Reply suggestions trigger:** Select at least 10 characters of text, wait ~300 ms, then use the `Suggest Reply` action. The first AI run may be slower because the generator model loads on demand.
+- **Cursor autocomplete trigger:** Disabled by default. After enabling it in popup/settings, it only runs on `textarea` and `contenteditable` fields after at least 20 characters of preceding text and ~800 ms of idle time.
+- **Workday testing caveat:** Workday is not a reliable first validation target because many controls are custom widgets. Baseline validation should be done first on simple HTML forms, then Workday can be used as a compatibility test.
+- **Practical test order:** Fill profile data in Options → verify popup toggles/domain block state → test autofill on standard fields → test reply suggestions on selected text → test cursor autocomplete in a textarea.
 
 ## Next Steps
 

@@ -10,17 +10,34 @@ export const ProfileSlotSchema = z.enum([
   'fullName',
   'email',
   'phone',
+  'dateOfBirth',
+  'gender',
+  'nationality',
   'address1',
   'address2',
   'city',
   'state',
   'postalCode',
   'country',
+  'university',
+  'degree',
+  'fieldOfStudy',
+  'graduationYear',
+  'gpa',
   'company',
   'jobTitle',
+  'yearsOfExperience',
+  'skills',
   'website',
   'linkedin',
+  'github',
+  'portfolio',
   'bio',
+  'objective',
+  'achievements',
+  'certifications',
+  'languages',
+  'references',
   'unknown',
 ]);
 
@@ -79,12 +96,21 @@ export const AcceptSuggestionMessageSchema = z.object({
   value: z.string(),
 });
 
+export const SaveKnowledgeMessageSchema = z.object({
+  type: z.literal('SAVE_KNOWLEDGE'),
+  question: z.string(),
+  answer: z.string(),
+  domain: z.string(),
+  category: z.string(),
+});
+
 export const ContentToBackgroundMessageSchema = z.discriminatedUnion('type', [
   DetectFieldMessageSchema,
   GetSuggestionMessageSchema,
   GetReplySuggestionsMessageSchema,
   GetCursorCompletionMessageSchema,
   AcceptSuggestionMessageSchema,
+  SaveKnowledgeMessageSchema,
 ]);
 
 export type ContentToBackgroundMessage = z.infer<typeof ContentToBackgroundMessageSchema>;
@@ -93,7 +119,7 @@ export type ContentToBackgroundMessage = z.infer<typeof ContentToBackgroundMessa
 // Background → Content Script response messages
 // ---------------------------------------------------------------------------
 
-const SuggestionSourceSchema = z.enum(['rule', 'ai']);
+const SuggestionSourceSchema = z.enum(['rule', 'ai', 'knowledge']);
 export type SuggestionSource = z.infer<typeof SuggestionSourceSchema>;
 
 export const SuggestionResultSchema = z.object({

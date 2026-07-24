@@ -11,17 +11,35 @@ const SLOT_LABELS: Record<string, string> = {
   fullName: 'Name',
   email: 'Email',
   phone: 'Phone',
+  dateOfBirth: 'Date of Birth',
+  gender: 'Gender',
+  nationality: 'Nationality',
   address1: 'Address',
   address2: 'Address 2',
   city: 'City',
   state: 'State',
   postalCode: 'ZIP Code',
   country: 'Country',
+  university: 'University',
+  degree: 'Degree',
+  fieldOfStudy: 'Field of Study',
+  graduationYear: 'Graduation Year',
+  gpa: 'GPA',
   company: 'Company',
   jobTitle: 'Job Title',
+  yearsOfExperience: 'Experience',
+  skills: 'Skills',
   website: 'Website',
   linkedin: 'LinkedIn',
+  github: 'GitHub',
+  portfolio: 'Portfolio',
   bio: 'Bio',
+  objective: 'Objective',
+  achievements: 'Achievements',
+  certifications: 'Certifications',
+  languages: 'Languages',
+  references: 'References',
+  knowledge: 'Learned Answer',
 };
 
 // ---------------------------------------------------------------------------
@@ -154,7 +172,7 @@ const CARD_STYLES = `
 
 export interface SuggestionData {
   suggestion: string;
-  source: 'rule' | 'ai';
+  source: 'rule' | 'ai' | 'knowledge';
   confidence: number;
   slot?: ProfileSlot;
 }
@@ -216,7 +234,7 @@ export class SuggestionCardManager {
     this.card.innerHTML = `
       <div class="af-header">
         <span class="af-slot">${escapeHtml(slotLabel)}</span>
-        <span class="af-source">${data.source === 'ai' ? '✦ AI' : '⚡ Rule'}</span>
+        <span class="af-source">${data.source === 'ai' ? '✦ AI' : data.source === 'knowledge' ? '📚 Learned' : '⚡ Rule'}</span>
       </div>
       <div class="af-value" data-af="value">${escapeHtml(truncated)}</div>
       <div class="af-actions">

@@ -328,5 +328,108 @@ export default defineContentScript({
         document.execCommand('insertText', false, text);
       }
     }
+
+    // ===================================================================
+    // FEATURE: Q&A Knowledge Learning — capture user-typed answers
+    // ===================================================================
+
+    // Track which fields had content before focus (to detect new entries)
+    const fieldInitialValues = new WeakMap<Element, string>();
+
+    document.addEventListener('focusin', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement)) return;
+      // Store initial value when user focuses a field
+      fieldInitialValues.set(target, target.value);
+    });
+
+    document.addEventListener('focusout', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement)) return;
+
+      const currentValue = target.value.trim();
+      const initialValue = (fieldInitialValues.get(target) ?? '').trim();
+
+      // Only capture if user typed substantial new text (>50 chars)
+      if (currentValue.length < 50) return;
+      if (currentValue === initialValue) return;
+
+      // Get the question context from the field
+      const question = getFieldQuestion(target);
+      if (!question || question.length < 5) return;
+
+      // Skip basic fields that the rule engine already handles
+      if (isBasicField(target)) return;
+
+      // Save to knowledge base
+      sendToBackground({
+        type: 'SAVE_KNOWLEDGE',
+        question,
+        answer: currentValue,
+        domain: location.hostname,
+        category: guessCategory(question),
+      }).catch(() => { /* ignore errors */ });
+    });
+
+    function getFieldQuestion(el: HTMLElement): string {
+      // Try label element
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+        if (el.id) {
+          const label = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+          if (label?.textContent?.trim()) return label.textContent.trim();
+        }
+      }
+
+      // Try aria-label
+      const ariaLabel = el.getAttribute('aria-label');
+      if (ariaLabel?.trim()) return ariaLabel.trim();
+
+      // Try placeholder
+      const placeholder = el.getAttribute('placeholder');
+      if (placeholder?.trim() && placeholder.length > 10) return placeholder.trim();
+
+      // Try preceding label/heading
+      const prev = el.previousElementSibling;
+      if (prev && (prev.tagName === 'LABEL' || prev.tagName === 'P' || prev.tagName === 'SPAN')) {
+        const text = prev.textContent?.trim();
+        if (text && text.length > 5) return text;
+      }
+
+      // Try parent with label-like content
+      const parent = el.closest('.form-group, .field-wrapper, .question, [class*="field"], [class*="question"]');
+      if (parent) {
+        const labelEl = parent.querySelector('label, .label, legend, h3, h4, p');
+        if (labelEl?.textContent?.trim()) return labelEl.textContent.trim();
+      }
+
+      return '';
+    }
+
+    function isBasicField(el: HTMLElement): boolean {
+      const name = (el.getAttribute('name') ?? '').toLowerCase();
+      const type = (el.getAttribute('type') ?? '').toLowerCase();
+      const autocomplete = (el.getAttribute('autocomplete') ?? '').toLowerCase();
+
+      const basicPatterns = /^(email|phone|tel|name|first|last|address|city|state|zip|postal|country)$/i;
+      if (basicPatterns.test(name) || basicPatterns.test(type) || basicPatterns.test(autocomplete)) {
+        return true;
+      }
+      // Short inputs are likely basic fields
+      if (el instanceof HTMLInputElement && type !== 'text') return true;
+      return false;
+    }
+
+    function guessCategory(question: string): string {
+      const q = question.toLowerCase();
+      if (/project|work|built|developed|created/i.test(q)) return 'project';
+      if (/experience|role|responsib/i.test(q)) return 'experience';
+      if (/why|motivation|interest|reason|passion/i.test(q)) return 'motivation';
+      if (/strength|weakness|challenge/i.test(q)) return 'personal';
+      if (/goal|plan|future|aspir/i.test(q)) return 'goals';
+      if (/education|degree|university|school/i.test(q)) return 'education';
+      if (/skill|expertise|proficien/i.test(q)) return 'skills';
+      if (/cover|letter|introduction/i.test(q)) return 'cover_letter';
+      return 'general';
+    }
   },
 });

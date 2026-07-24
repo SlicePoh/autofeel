@@ -18,7 +18,7 @@ export async function requestSuggestion(
     if (response.type === 'SUGGESTION_RESULT' && response.suggestion) {
       return {
         suggestion: response.suggestion,
-        source: response.source,
+        source: response.source as 'rule' | 'ai' | 'knowledge',
         confidence: response.confidence,
       };
     }

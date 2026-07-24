@@ -3,9 +3,13 @@ import {
   UserProfileSchema,
   ReplyTemplateSchema,
   AcceptedSuggestionSchema,
+  KnowledgeEntrySchema,
+  StoredDocumentSchema,
   type UserProfile,
   type ReplyTemplate,
   type AcceptedSuggestion,
+  type KnowledgeEntry,
+  type StoredDocument,
 } from './profileStore';
 
 // ---------------------------------------------------------------------------
@@ -25,28 +29,50 @@ interface AutoFeelDB {
     key: number;
     value: AcceptedSuggestion;
   };
+  knowledgeBase: {
+    key: string;
+    value: KnowledgeEntry;
+    indexes: { 'by-keywords': string; 'by-category': string };
+  };
+  documents: {
+    key: string;
+    value: StoredDocument;
+    indexes: { 'by-type': string };
+  };
 }
 
 const DB_NAME = 'autofeel-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<AutoFeelDB>> | null = null;
 
 function getDb(): Promise<IDBPDatabase<AutoFeelDB>> {
   if (!dbPromise) {
     dbPromise = openDB<AutoFeelDB>(DB_NAME, DB_VERSION, {
-      upgrade(db) {
-        if (!db.objectStoreNames.contains('profiles')) {
-          db.createObjectStore('profiles', { keyPath: 'id' });
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          if (!db.objectStoreNames.contains('profiles')) {
+            db.createObjectStore('profiles', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('replyTemplates')) {
+            db.createObjectStore('replyTemplates', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('acceptedSuggestions')) {
+            db.createObjectStore('acceptedSuggestions', {
+              keyPath: 'id',
+              autoIncrement: true,
+            });
+          }
         }
-        if (!db.objectStoreNames.contains('replyTemplates')) {
-          db.createObjectStore('replyTemplates', { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains('acceptedSuggestions')) {
-          db.createObjectStore('acceptedSuggestions', {
-            keyPath: 'id',
-            autoIncrement: true,
-          });
+        if (oldVersion < 2) {
+          if (!db.objectStoreNames.contains('knowledgeBase')) {
+            const kbStore = db.createObjectStore('knowledgeBase', { keyPath: 'id' });
+            kbStore.createIndex('by-category', 'category');
+          }
+          if (!db.objectStoreNames.contains('documents')) {
+            const docStore = db.createObjectStore('documents', { keyPath: 'id' });
+            docStore.createIndex('by-type', 'type');
+          }
         }
       },
     });
@@ -140,4 +166,115 @@ export async function getAcceptedSuggestions(): Promise<AcceptedSuggestion[]> {
 export async function clearAcceptedSuggestions(): Promise<void> {
   const db = await getDb();
   await db.clear('acceptedSuggestions');
+}
+
+// ---------------------------------------------------------------------------
+// Knowledge Base CRUD
+// ---------------------------------------------------------------------------
+
+export async function saveKnowledgeEntry(entry: KnowledgeEntry): Promise<void> {
+  const db = await getDb();
+  await db.put('knowledgeBase', entry);
+}
+
+export async function getKnowledgeEntry(id: string): Promise<KnowledgeEntry | undefined> {
+  const db = await getDb();
+  const raw = await db.get('knowledgeBase', id);
+  if (!raw) return undefined;
+  const parsed = KnowledgeEntrySchema.safeParse(raw);
+  return parsed.success ? parsed.data : undefined;
+}
+
+export async function getAllKnowledgeEntries(): Promise<KnowledgeEntry[]> {
+  const db = await getDb();
+  const all = await db.getAll('knowledgeBase');
+  return all.flatMap((raw) => {
+    const parsed = KnowledgeEntrySchema.safeParse(raw);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+export async function deleteKnowledgeEntry(id: string): Promise<void> {
+  const db = await getDb();
+  await db.delete('knowledgeBase', id);
+}
+
+export async function searchKnowledge(queryText: string): Promise<KnowledgeEntry[]> {
+  const all = await getAllKnowledgeEntries();
+  if (!queryText.trim()) return all;
+
+  const queryWords = queryText.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+
+  // Score each entry by keyword/question overlap
+  const scored = all.map((entry) => {
+    const entryText = `${entry.question} ${entry.keywords.join(' ')} ${entry.category}`.toLowerCase();
+    let score = 0;
+    for (const word of queryWords) {
+      if (entryText.includes(word)) score++;
+    }
+    // Boost by usage count
+    score += entry.usageCount * 0.1;
+    return { entry, score };
+  });
+
+  return scored
+    .filter((s) => s.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((s) => s.entry);
+}
+
+export async function incrementKnowledgeUsage(id: string): Promise<void> {
+  const db = await getDb();
+  const entry = await db.get('knowledgeBase', id);
+  if (entry) {
+    entry.usageCount = (entry.usageCount || 0) + 1;
+    entry.updatedAt = Date.now();
+    await db.put('knowledgeBase', entry);
+  }
+}
+
+export async function clearKnowledgeBase(): Promise<void> {
+  const db = await getDb();
+  await db.clear('knowledgeBase');
+}
+
+// ---------------------------------------------------------------------------
+// Document Store CRUD
+// ---------------------------------------------------------------------------
+
+export async function saveDocument(doc: StoredDocument): Promise<void> {
+  const db = await getDb();
+  await db.put('documents', doc);
+}
+
+export async function getDocument(id: string): Promise<StoredDocument | undefined> {
+  const db = await getDb();
+  const raw = await db.get('documents', id);
+  if (!raw) return undefined;
+  const parsed = StoredDocumentSchema.safeParse(raw);
+  return parsed.success ? parsed.data : undefined;
+}
+
+export async function getAllDocuments(): Promise<StoredDocument[]> {
+  const db = await getDb();
+  const all = await db.getAll('documents');
+  return all.flatMap((raw) => {
+    const parsed = StoredDocumentSchema.safeParse(raw);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+export async function getDocumentsByType(type: StoredDocument['type']): Promise<StoredDocument[]> {
+  const all = await getAllDocuments();
+  return all.filter((d) => d.type === type);
+}
+
+export async function deleteDocument(id: string): Promise<void> {
+  const db = await getDb();
+  await db.delete('documents', id);
+}
+
+export async function clearDocuments(): Promise<void> {
+  const db = await getDb();
+  await db.clear('documents');
 }
