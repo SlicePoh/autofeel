@@ -20,9 +20,9 @@ export default defineContentScript({
     let autofillDebounce: ReturnType<typeof setTimeout> | null = null;
     let currentFieldElement: Element | null = null;
 
-    // ===================================================================
+    
     // FEATURE: Autofill suggestions on focus
-    // ===================================================================
+    
 
     document.addEventListener('focusin', () => {
       if (autofillDebounce) clearTimeout(autofillDebounce);
@@ -37,11 +37,32 @@ export default defineContentScript({
 
         currentFieldElement = document.activeElement;
         const data = await requestSuggestion(fieldMeta);
-        if (!data) return;
+
+        // Runtime validation: never show empty cards
+        if (!data || !data.suggestion || data.suggestion.trim().length === 0) {
+          if (import.meta.env.DEV && data) {
+            console.warn('[AutoFeel][Suggestion] Empty suggestion value, not showing card', {
+              slot: data.slot,
+              source: data.source,
+              confidence: data.confidence,
+              hasValue: Boolean(data.suggestion),
+            });
+          }
+          return;
+        }
 
         // Make sure the same field is still focused
         if (document.activeElement !== currentFieldElement) return;
         if (!currentFieldElement) return;
+
+        // Check if we should suggest (don't replace existing matching values)
+        const currentValue = getCurrentFieldValue(currentFieldElement);
+        if (!shouldSuggest(currentValue, data.suggestion)) {
+          if (import.meta.env.DEV) {
+            console.debug('[AutoFeel][Suggestion] Skipping — field already has matching value');
+          }
+          return;
+        }
 
         card.show(currentFieldElement, data, {
           onAccept: (value: string) => {
@@ -72,9 +93,9 @@ export default defineContentScript({
       }, 100);
     });
 
-    // ===================================================================
+    
     // FEATURE: Reply suggestions on text selection
-    // ===================================================================
+    
 
     let selectionDebounce: ReturnType<typeof setTimeout> | null = null;
     let replyActionBtn: HTMLDivElement | null = null;
@@ -245,9 +266,9 @@ export default defineContentScript({
       return null;
     }
 
-    // ===================================================================
+    
     // FEATURE: Cursor autocomplete (ghost text)
-    // ===================================================================
+    
 
     let cursorDebounce: ReturnType<typeof setTimeout> | null = null;
     let cursorCooldown = false;
@@ -329,9 +350,45 @@ export default defineContentScript({
       }
     }
 
-    // ===================================================================
+    
+    // HELPERS: Suggestion filtering
+    
+
+    function getCurrentFieldValue(element: Element): string {
+      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+        return element.value;
+      }
+      if (element instanceof HTMLElement && element.isContentEditable) {
+        return element.textContent ?? '';
+      }
+      return '';
+    }
+
+    function shouldSuggest(currentValue: string, suggestedValue: string): boolean {
+      const current = currentValue.trim();
+      const suggested = suggestedValue.trim();
+
+      // Empty field — always suggest
+      if (!current) return true;
+
+      // Exact match — don't suggest
+      if (current === suggested) return false;
+
+      // Suggested value starts with current (partial match / user is typing) — suggest
+      if (suggested.toLowerCase().startsWith(current.toLowerCase())) return true;
+
+      // Current starts with suggested — already has more than suggestion
+      if (current.toLowerCase().startsWith(suggested.toLowerCase())) return false;
+
+      // Unrelated non-empty value — don't automatically suggest replacement
+      if (current.length > 3) return false;
+
+      return true;
+    }
+
+    
     // FEATURE: Q&A Knowledge Learning — capture user-typed answers
-    // ===================================================================
+    
 
     // Track which fields had content before focus (to detect new entries)
     const fieldInitialValues = new WeakMap<Element, string>();

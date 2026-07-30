@@ -7,9 +7,9 @@ import {
 } from './models';
 import type { FieldMeta, ProfileSlot } from '../messaging/types';
 
-// ---------------------------------------------------------------------------
+
 // State
-// ---------------------------------------------------------------------------
+
 
 let classifierPipeline: ZeroShotClassificationPipeline | null = null;
 let classifierLoading = false;
@@ -38,9 +38,9 @@ interface WebLLMModule {
   ): Promise<WebLLMEngine>;
 }
 
-// ---------------------------------------------------------------------------
+
 // Device detection
-// ---------------------------------------------------------------------------
+
 
 async function selectDevice(): Promise<'webgpu' | 'wasm'> {
   if (selectedDevice) return selectedDevice;
@@ -64,9 +64,9 @@ async function selectDevice(): Promise<'webgpu' | 'wasm'> {
   return 'wasm';
 }
 
-// ---------------------------------------------------------------------------
+
 // Classifier model lifecycle
-// ---------------------------------------------------------------------------
+
 
 async function loadClassifier(requestId: string): Promise<void> {
   if (classifierPipeline) {
@@ -145,9 +145,9 @@ async function loadClassifier(requestId: string): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
+
 // Classification
-// ---------------------------------------------------------------------------
+
 
 function buildClassifierInput(fieldMeta: FieldMeta): string {
   const parts: string[] = [];
@@ -221,9 +221,9 @@ async function classifyField(
   }
 }
 
-// ---------------------------------------------------------------------------
+
 // Unload
-// ---------------------------------------------------------------------------
+
 
 async function unloadModels(requestId: string): Promise<void> {
   classifierPipeline = null;
@@ -234,9 +234,9 @@ async function unloadModels(requestId: string): Promise<void> {
   self.postMessage({ type: 'MODEL_UNLOADED', requestId });
 }
 
-// ---------------------------------------------------------------------------
+
 // Generator model lifecycle (WebLLM)
-// ---------------------------------------------------------------------------
+
 
 async function loadGenerator(requestId: string): Promise<void> {
   if (generatorEngine) {
@@ -300,9 +300,9 @@ async function loadGenerator(requestId: string): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
+
 // Reply Generation
-// ---------------------------------------------------------------------------
+
 
 async function generateReplies(
   requestId: string,
@@ -359,9 +359,9 @@ Return ONLY a JSON array of 3 strings:
   }
 }
 
-// ---------------------------------------------------------------------------
+
 // Cursor Completion
-// ---------------------------------------------------------------------------
+
 
 async function generateCompletion(
   requestId: string,
@@ -415,9 +415,9 @@ Completion:`;
   }
 }
 
-// ---------------------------------------------------------------------------
+
 // Parse reply JSON defensively
-// ---------------------------------------------------------------------------
+
 
 function parseReplies(raw: string): string[] {
   // Try parsing as JSON array
@@ -453,9 +453,9 @@ function parseReplies(raw: string): string[] {
   return trimmed.length > 0 ? [trimmed] : [];
 }
 
-// ---------------------------------------------------------------------------
+
 // Message handler
-// ---------------------------------------------------------------------------
+
 
 self.onmessage = (event: MessageEvent) => {
   const msg = event.data;

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-// ---------------------------------------------------------------------------
+
 // User Profile
-// ---------------------------------------------------------------------------
+
 
 export const UserProfileSchema = z.object({
   id: z.string(),
@@ -50,9 +50,9 @@ export const UserProfileSchema = z.object({
 
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
-// ---------------------------------------------------------------------------
+
 // Reply Template
-// ---------------------------------------------------------------------------
+
 
 export const ToneSchema = z.enum(['professional', 'casual', 'friendly', 'brief']);
 export type Tone = z.infer<typeof ToneSchema>;
@@ -67,9 +67,9 @@ export const ReplyTemplateSchema = z.object({
 
 export type ReplyTemplate = z.infer<typeof ReplyTemplateSchema>;
 
-// ---------------------------------------------------------------------------
+
 // Accepted Suggestion (history log)
-// ---------------------------------------------------------------------------
+
 
 export const AcceptedSuggestionSchema = z.object({
   id: z.number().optional(), // auto-increment key
@@ -87,9 +87,9 @@ export const AcceptedSuggestionSchema = z.object({
 
 export type AcceptedSuggestion = z.infer<typeof AcceptedSuggestionSchema>;
 
-// ---------------------------------------------------------------------------
+
 // Q&A Knowledge Base — learns from user-filled answers
-// ---------------------------------------------------------------------------
+
 
 export const KnowledgeEntrySchema = z.object({
   id: z.string(),
@@ -105,9 +105,9 @@ export const KnowledgeEntrySchema = z.object({
 
 export type KnowledgeEntry = z.infer<typeof KnowledgeEntrySchema>;
 
-// ---------------------------------------------------------------------------
+
 // Document Store — resume, cover letter, etc.
-// ---------------------------------------------------------------------------
+
 
 export const StoredDocumentSchema = z.object({
   id: z.string(),
@@ -117,15 +117,18 @@ export const StoredDocumentSchema = z.object({
   mimeType: z.string(),
   textContent: z.string(),        // Extracted text content for matching
   size: z.number(),
+  characterCount: z.number().default(0),
+  extractionStatus: z.enum(['success', 'failed', 'low-quality']).default('success'),
+  parserVersion: z.number().default(1),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
 
 export type StoredDocument = z.infer<typeof StoredDocumentSchema>;
 
-// ---------------------------------------------------------------------------
+
 // Helper to create a blank default profile
-// ---------------------------------------------------------------------------
+
 
 export function createDefaultProfile(): UserProfile {
   return UserProfileSchema.parse({

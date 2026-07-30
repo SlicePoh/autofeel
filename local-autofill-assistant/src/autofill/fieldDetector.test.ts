@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { detectActiveField } from './fieldDetector';
 
-// ---------------------------------------------------------------------------
+
 // Helper to create DOM elements for testing
-// ---------------------------------------------------------------------------
+
 
 function createInput(attrs: Record<string, string> = {}): HTMLInputElement {
   const input = document.createElement('input');
@@ -30,9 +30,9 @@ function createContentEditable(): HTMLDivElement {
   return div;
 }
 
-// ---------------------------------------------------------------------------
+
 // Tests
-// ---------------------------------------------------------------------------
+
 
 describe('detectActiveField', () => {
   beforeEach(() => {

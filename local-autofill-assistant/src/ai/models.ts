@@ -1,6 +1,6 @@
-// ---------------------------------------------------------------------------
+
 // Model configuration — change these as better small models emerge
-// ---------------------------------------------------------------------------
+
 
 export interface ClassifierModelConfig {
   name: string;

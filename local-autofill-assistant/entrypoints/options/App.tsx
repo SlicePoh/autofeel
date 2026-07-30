@@ -8,9 +8,9 @@ import { getDefaultProfile, saveProfile, getAllReplyTemplates, saveReplyTemplate
 import { getSettings, updateSettings, type Settings } from '../../src/storage/settingsStore';
 import { getModelStatus, unloadModel } from '../../src/ai/modelManager';
 
-// ---------------------------------------------------------------------------
+
 // Shared UI components
-// ---------------------------------------------------------------------------
+
 
 function Field({ label, value, onChange, onBlur, type = 'text', multiline = false, error,
 }: { label: string; value: string; onChange: (v: string) => void; onBlur: () => void; 
@@ -90,9 +90,9 @@ function Toggle({ label, checked, onChange, description }: {
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // Reply Templates
-// ---------------------------------------------------------------------------
+
 
 const TONES: Tone[] = ['professional', 'casual', 'friendly', 'brief'];
 
@@ -210,9 +210,9 @@ function ReplyTemplatesSection() {
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // Settings Tab
-// ---------------------------------------------------------------------------
+
 
 function SettingsTab() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -409,9 +409,9 @@ function SettingsTab() {
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // Profile Tab
-// ---------------------------------------------------------------------------
+
 
 type ProfileKey = keyof Omit<UserProfile, 'id' | 'isDefault' | 'customFields'>;
 
@@ -597,9 +597,9 @@ function ProfileTab() {
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // Custom Fields Section (open-ended key-value pairs)
-// ---------------------------------------------------------------------------
+
 
 function CustomFieldsSection({ profile, onSave }: { profile: UserProfile; onSave: (p: UserProfile) => Promise<void> }) {
   const [newKey, setNewKey] = useState('');
@@ -682,9 +682,9 @@ function CustomFieldsSection({ profile, onSave }: { profile: UserProfile; onSave
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // Knowledge Base Tab
-// ---------------------------------------------------------------------------
+
 
 function KnowledgeBaseTab() {
   const [entries, setEntries] = useState<KnowledgeEntry[]>([]);
@@ -848,12 +848,13 @@ function KnowledgeBaseTab() {
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // Documents Tab (Resume / Cover Letter upload)
-// ---------------------------------------------------------------------------
+
 
 function DocumentsTab() {
   const [documents, setDocuments] = useState<StoredDocument[]>([]);
+  const [previewDocId, setPreviewDocId] = useState<string | null>(null);
   const [showToast, setShowToast] = useState(false);
   const [toastMsg, setToastMsg] = useState('Saved');
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -879,13 +880,14 @@ function DocumentsTab() {
       const file = input.files?.[0];
       if (!file) return;
 
-      // Extract text content from the file
-      let textContent = '';
-      if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
-        textContent = await file.text();
-      } else {
-        // For PDF/DOCX, store file and extract readable text
-        textContent = await extractTextFromFile(file);
+      flash('Processing document...');
+
+      const { parseDocument, PARSER_VERSION } = await import('../../src/documents/documentParser');
+      const parsed = await parseDocument(file);
+
+      if (parsed.extractionStatus === 'failed') {
+        flash('Text extraction failed. Try a different file format.');
+        return;
       }
 
       const doc: StoredDocument = {
@@ -893,16 +895,21 @@ function DocumentsTab() {
         name: type === 'resume' ? 'Resume' : type === 'coverLetter' ? 'Cover Letter' : file.name,
         type,
         fileName: file.name,
-        mimeType: file.type || 'application/octet-stream',
-        textContent,
+        mimeType: parsed.mimeType,
+        textContent: parsed.extractedText,
         size: file.size,
+        characterCount: parsed.characterCount,
+        extractionStatus: parsed.extractionStatus,
+        parserVersion: PARSER_VERSION,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
 
       await saveDocument(doc);
       await load();
-      flash('Document uploaded');
+      flash(parsed.extractionStatus === 'low-quality'
+        ? 'Uploaded (extraction may be incomplete)'
+        : 'Document uploaded successfully');
     };
     input.click();
   }
@@ -919,6 +926,38 @@ function DocumentsTab() {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
+  function getFileExtension(fileName: string): string {
+    const ext = fileName.split('.').pop()?.toUpperCase() ?? '';
+    return ext;
+  }
+
+  function getStatusBadge(doc: StoredDocument) {
+    if (doc.extractionStatus === 'success') {
+      return (
+        <span className="text-green-600 text-xs">
+          ✓ Text extracted · {doc.characterCount?.toLocaleString() ?? 0} characters
+        </span>
+      );
+    }
+    if (doc.extractionStatus === 'low-quality') {
+      return (
+        <span className="text-amber-600 text-xs">
+          ⚠ Text extraction may be incomplete
+        </span>
+      );
+    }
+    return (
+      <span className="text-red-600 text-xs">
+        ✗ Text extraction failed
+      </span>
+    );
+  }
+
+  function needsReprocessing(doc: StoredDocument): boolean {
+    const { PARSER_VERSION } = { PARSER_VERSION: 2 }; // Current version
+    return (doc.parserVersion ?? 1) < PARSER_VERSION;
+  }
+
   return (
     <div>
       <Section title="Documents">
@@ -928,7 +967,6 @@ function DocumentsTab() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center hover:border-blue-400 transition-colors">
-            <div className="text-3xl mb-2">📄</div>
             <h3 className="text-sm font-semibold text-gray-700">Resume / CV</h3>
             <p className="text-xs text-gray-500 mt-1">PDF, DOCX, or TXT</p>
             <button
@@ -940,7 +978,6 @@ function DocumentsTab() {
           </div>
 
           <div className="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center hover:border-blue-400 transition-colors">
-            <div className="text-3xl mb-2">✉️</div>
             <h3 className="text-sm font-semibold text-gray-700">Cover Letter Template</h3>
             <p className="text-xs text-gray-500 mt-1">PDF, DOCX, or TXT</p>
             <button
@@ -953,32 +990,55 @@ function DocumentsTab() {
         </div>
 
         {documents.length > 0 && (
-          <div className="mt-6 space-y-2">
+          <div className="mt-6 space-y-3">
             <h3 className="text-sm font-medium text-gray-700">Uploaded Documents</h3>
             {documents.map((doc) => (
-              <div key={doc.id} className="flex items-center justify-between rounded-md border border-gray-200 p-3">
-                <div>
-                  <p className="text-sm font-medium text-gray-800">
-                    {doc.name}
-                    <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">
-                      {doc.type === 'resume' ? '📄 Resume' : doc.type === 'coverLetter' ? '✉️ Cover Letter' : '📎 Other'}
-                    </span>
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {doc.fileName} · {formatSize(doc.size)} · {new Date(doc.createdAt).toLocaleDateString()}
-                  </p>
-                  {doc.textContent && (
-                    <p className="mt-1 text-xs text-gray-400 line-clamp-2">
-                      {doc.textContent.slice(0, 150)}…
+              <div key={doc.id} className="rounded-lg border border-gray-200 p-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-gray-800">
+                      {doc.name}
                     </p>
-                  )}
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      {doc.fileName} · {getFileExtension(doc.fileName)} · {formatSize(doc.size)} · Uploaded {new Date(doc.createdAt).toLocaleDateString()}
+                    </p>
+                    <div className="mt-2">
+                      {getStatusBadge(doc)}
+                    </div>
+                    {needsReprocessing(doc) && (
+                      <p className="mt-1 text-xs text-amber-600">
+                        ⚠ Parsed with older version — delete and re-upload for better results
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex gap-2 ml-3">
+                    {doc.textContent && doc.extractionStatus !== 'failed' && (
+                      <button
+                        className="shrink-0 text-xs text-blue-600 hover:text-blue-800"
+                        onClick={() => setPreviewDocId(previewDocId === doc.id ? null : doc.id)}
+                      >
+                        {previewDocId === doc.id ? 'Hide' : 'Preview'}
+                      </button>
+                    )}
+                    <button
+                      className="shrink-0 text-xs text-red-600 hover:text-red-800"
+                      onClick={() => handleDelete(doc.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
-                <button
-                  className="ml-3 shrink-0 text-xs text-red-600 hover:text-red-800"
-                  onClick={() => handleDelete(doc.id)}
-                >
-                  Delete
-                </button>
+
+                {/* Text preview panel */}
+                {previewDocId === doc.id && doc.textContent && (
+                  <div className="mt-3 rounded-md bg-gray-50 border border-gray-200 p-3 max-h-64 overflow-y-auto">
+                    <p className="text-xs font-medium text-gray-600 mb-2">Extracted Text Preview</p>
+                    <pre className="text-xs text-gray-700 whitespace-pre-wrap font-sans leading-relaxed">
+                      {doc.textContent.slice(0, 3000)}
+                      {doc.textContent.length > 3000 && '\n\n… (truncated)'}
+                    </pre>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -997,88 +1057,6 @@ function DocumentsTab() {
       <Toast visible={showToast} message={toastMsg} />
     </div>
   );
-}
-
-async function extractTextFromFile(file: File): Promise<string> {
-  // For text files, read directly
-  if (file.type === 'text/plain' || file.name.endsWith('.txt') || file.name.endsWith('.rtf')) {
-    return file.text();
-  }
-
-  // For PDF files, try to extract text using basic PDF parsing
-  if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
-    try {
-      const buffer = await file.arrayBuffer();
-      const bytes = new Uint8Array(buffer);
-      // Simple text extraction — look for text between BT and ET operators
-      const text = extractTextFromPDFBytes(bytes);
-      if (text.length > 50) return text;
-    } catch {
-      // Fall through to fallback
-    }
-  }
-
-  // For DOCX, try to read the XML content
-  if (file.name.endsWith('.docx') || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
-    try {
-      const buffer = await file.arrayBuffer();
-      const text = await extractTextFromDocx(buffer);
-      if (text.length > 10) return text;
-    } catch {
-      // Fall through
-    }
-  }
-
-  // Fallback: just note that the file was uploaded but text extraction failed
-  return `[Document: ${file.name}] — Text extraction not available for this format. Please paste the text content in a custom field or knowledge entry for best results.`;
-}
-
-function extractTextFromPDFBytes(bytes: Uint8Array): string {
-  // Basic PDF text extraction — looks for text streams
-  const str = new TextDecoder('latin1').decode(bytes);
-  const textParts: string[] = [];
-
-  // Find text between parentheses in Tj/TJ operators (simplified)
-  const regex = /\(([^)]*)\)\s*Tj/g;
-  let match;
-  while ((match = regex.exec(str)) !== null) {
-    textParts.push(match[1]!);
-  }
-
-  // Also try stream content
-  const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
-  while ((match = streamRegex.exec(str)) !== null) {
-    const content = match[1]!;
-    // Extract readable ASCII text
-    const readable = content.replace(/[^\x20-\x7E\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (readable.length > 20) {
-      textParts.push(readable);
-    }
-  }
-
-  return textParts.join(' ').replace(/\s+/g, ' ').trim();
-}
-
-async function extractTextFromDocx(buffer: ArrayBuffer): Promise<string> {
-  // DOCX files are ZIP archives. Try to find document.xml
-  // Simple approach: look for text content between XML tags
-  const bytes = new Uint8Array(buffer);
-  const str = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
-
-  // Look for <w:t> tags which contain the text in DOCX
-  const textParts: string[] = [];
-  const regex = /<w:t[^>]*>([^<]*)<\/w:t>/g;
-  let match;
-  while ((match = regex.exec(str)) !== null) {
-    if (match[1]) textParts.push(match[1]);
-  }
-
-  if (textParts.length > 0) {
-    return textParts.join(' ').replace(/\s+/g, ' ').trim();
-  }
-
-  // Fallback: extract any readable text
-  return str.replace(/<[^>]+>/g, ' ').replace(/[^\x20-\x7E\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 5000);
 }
 
 // ---------------------------------------------------------------------------

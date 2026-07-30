@@ -1,9 +1,9 @@
 import type { FieldMeta, ProfileSlot } from '../messaging/types';
 import type { UserProfile } from '../storage/profileStore';
 
-// ---------------------------------------------------------------------------
+
 // Rule Match result
-// ---------------------------------------------------------------------------
+
 
 export interface RuleMatch {
   slot: ProfileSlot;
@@ -13,9 +13,9 @@ export interface RuleMatch {
   matchedOn: string;
 }
 
-// ---------------------------------------------------------------------------
+
 // Autocomplete attribute → ProfileSlot (Priority 1, confidence 0.95)
-// ---------------------------------------------------------------------------
+
 
 const AUTOCOMPLETE_MAP: Record<string, ProfileSlot> = {
   'email': 'email',
@@ -39,9 +39,9 @@ const AUTOCOMPLETE_MAP: Record<string, ProfileSlot> = {
   'job-title': 'jobTitle',
 };
 
-// ---------------------------------------------------------------------------
+
 // Input type → ProfileSlot (Priority 2, confidence 0.85)
-// ---------------------------------------------------------------------------
+
 
 const INPUT_TYPE_MAP: Record<string, ProfileSlot> = {
   'email': 'email',
@@ -49,9 +49,9 @@ const INPUT_TYPE_MAP: Record<string, ProfileSlot> = {
   'url': 'website',
 };
 
-// ---------------------------------------------------------------------------
+
 // Keyword patterns → ProfileSlot (Priority 3/4/5)
-// ---------------------------------------------------------------------------
+
 
 const KEYWORD_RULES: Array<{ patterns: RegExp; slot: ProfileSlot }> = [
   { patterns: /\be[-_]?mail\b/i, slot: 'email' },
@@ -72,7 +72,7 @@ const KEYWORD_RULES: Array<{ patterns: RegExp; slot: ProfileSlot }> = [
   { patterns: /\b(university|college|school|institution|alma[-_]?mater)\b/i, slot: 'university' },
   { patterns: /\b(degree|qualification)\b/i, slot: 'degree' },
   { patterns: /\b(field[-_]?of[-_]?study|major|specialization|concentration)\b/i, slot: 'fieldOfStudy' },
-  { patterns: /\b(graduation[-_]?year|grad[-_]?year|year[-_]?of[-_]?graduation|passing[-_]?year)\b/i, slot: 'graduationYear' },
+  { patterns: /\b(graduation[\s_-]?year|grad[\s_-]?year|year[\s_-]?of[\s_-]?graduation|passing[\s_-]?year)\b/i, slot: 'graduationYear' },
   { patterns: /\b(gpa|cgpa|grade[-_]?point|percentage)\b/i, slot: 'gpa' },
   { patterns: /\b(years[-_]?of[-_]?experience|experience[-_]?years|total[-_]?experience)\b/i, slot: 'yearsOfExperience' },
   { patterns: /\b(skills|technical[-_]?skills|key[-_]?skills|competencies)\b/i, slot: 'skills' },
@@ -91,9 +91,9 @@ const KEYWORD_RULES: Array<{ patterns: RegExp; slot: ProfileSlot }> = [
   { patterns: /\bname\b/i, slot: 'fullName' },
 ];
 
-// ---------------------------------------------------------------------------
+
 // Matching engine
-// ---------------------------------------------------------------------------
+
 
 export function matchFieldToProfile(
   fieldMeta: FieldMeta,
@@ -162,9 +162,9 @@ export function matchFieldToProfile(
   return best;
 }
 
-// ---------------------------------------------------------------------------
+
 // Helpers
-// ---------------------------------------------------------------------------
+
 
 function makeMatch(
   slot: ProfileSlot,

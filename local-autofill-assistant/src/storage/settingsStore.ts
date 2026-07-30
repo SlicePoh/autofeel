@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-// ---------------------------------------------------------------------------
+
 // Settings schema
-// ---------------------------------------------------------------------------
+
 
 export const SettingsSchema = z.object({
   enabled: z.boolean().default(true),
@@ -22,9 +22,9 @@ const STORAGE_KEY = 'autofeel-settings';
 
 const DEFAULT_SETTINGS: Settings = SettingsSchema.parse({});
 
-// ---------------------------------------------------------------------------
+
 // Read / Write
-// ---------------------------------------------------------------------------
+
 
 export async function getSettings(): Promise<Settings> {
   const result = await browser.storage.local.get(STORAGE_KEY);
@@ -40,9 +40,9 @@ export async function updateSettings(partial: Partial<Settings>): Promise<void> 
   await browser.storage.local.set({ [STORAGE_KEY]: merged });
 }
 
-// ---------------------------------------------------------------------------
+
 // Reactive listener
-// ---------------------------------------------------------------------------
+
 
 export type SettingsChangeCallback = (
   newSettings: Settings,

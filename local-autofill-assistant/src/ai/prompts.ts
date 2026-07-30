@@ -1,8 +1,8 @@
 import type { FieldMeta } from '../messaging/types';
 
-// ---------------------------------------------------------------------------
+
 // Field classification prompt (used as fallback if zero-shot is insufficient)
-// ---------------------------------------------------------------------------
+
 
 export function buildClassificationPrompt(fieldMeta: FieldMeta): string {
   return `Classify this form field into one of these slots:
@@ -18,9 +18,9 @@ Return JSON:
 {"slot":"...","confidence":0.0}`;
 }
 
-// ---------------------------------------------------------------------------
+
 // Reply generation prompt
-// ---------------------------------------------------------------------------
+
 
 export function buildReplyPrompt(
   selectedText: string,
@@ -40,9 +40,9 @@ Return ONLY a JSON array of 3 strings:
 ["reply1", "reply2", "reply3"]`;
 }
 
-// ---------------------------------------------------------------------------
+
 // Cursor completion prompt
-// ---------------------------------------------------------------------------
+
 
 export function buildCompletionPrompt(
   precedingText: string,
@@ -58,9 +58,9 @@ Text so far:
 Completion:`;
 }
 
-// ---------------------------------------------------------------------------
+
 // Sanitize model output — strip HTML tags
-// ---------------------------------------------------------------------------
+
 
 export function sanitizeModelOutput(text: string): string {
   return text.replace(/<[^>]+>/g, '').trim();

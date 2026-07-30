@@ -1,8 +1,8 @@
 import type { FieldMeta } from '../messaging/types';
 
-// ---------------------------------------------------------------------------
+
 // Security filters
-// ---------------------------------------------------------------------------
+
 
 const PASSWORD_PATTERNS = /password|passwd|pwd/i;
 
@@ -24,9 +24,9 @@ function isSkippedField(el: Element): boolean {
   return false;
 }
 
-// ---------------------------------------------------------------------------
+
 // Supported element check
-// ---------------------------------------------------------------------------
+
 
 function isSupportedField(el: Element): boolean {
   if (isSkippedField(el)) return false;
@@ -39,9 +39,9 @@ function isSupportedField(el: Element): boolean {
   return false;
 }
 
-// ---------------------------------------------------------------------------
+
 // Label resolution
-// ---------------------------------------------------------------------------
+
 
 function resolveLabel(el: Element): string {
   try {
@@ -111,9 +111,9 @@ function nearestPrecedingText(el: Element): string {
   return '';
 }
 
-// ---------------------------------------------------------------------------
+
 // Heading resolution
-// ---------------------------------------------------------------------------
+
 
 function findNearestHeading(el: Element): string {
   try {
@@ -156,9 +156,9 @@ function isHeading(el: Element): boolean {
   return false;
 }
 
-// ---------------------------------------------------------------------------
+
 // Stable field ID generation
-// ---------------------------------------------------------------------------
+
 
 function generateFieldId(el: Element): string {
   const path = location.pathname;
@@ -183,9 +183,9 @@ function generateFieldId(el: Element): string {
   return `${path}::f${formIndex}::i${fieldIndex}::${name || id || el.tagName}`;
 }
 
-// ---------------------------------------------------------------------------
+
 // Main detection
-// ---------------------------------------------------------------------------
+
 
 export function detectActiveField(): FieldMeta | null {
   try {
@@ -214,9 +214,9 @@ export function detectActiveField(): FieldMeta | null {
   }
 }
 
-// ---------------------------------------------------------------------------
+
 // Utility
-// ---------------------------------------------------------------------------
+
 
 function normalize(text: string): string {
   return text.replace(/\s+/g, ' ').trim();

@@ -2,9 +2,9 @@ import type { FieldMeta, ProfileSlot } from '../messaging/types';
 import type { UserProfile } from '../storage/profileStore';
 import { classifyField } from '../ai/modelManager';
 
-// ---------------------------------------------------------------------------
+
 // AI Classification result
-// ---------------------------------------------------------------------------
+
 
 export interface AIMatch {
   slot: ProfileSlot;
@@ -13,9 +13,9 @@ export interface AIMatch {
   source: 'ai';
 }
 
-// ---------------------------------------------------------------------------
+
 // AI-based field classification (called when rule engine has low confidence)
-// ---------------------------------------------------------------------------
+
 
 const AI_CONFIDENCE_THRESHOLD = 0.5;
 
@@ -45,9 +45,9 @@ export async function classifyAndMatch(
   }
 }
 
-// ---------------------------------------------------------------------------
+
 // Helpers
-// ---------------------------------------------------------------------------
+
 
 function getProfileValue(slot: ProfileSlot, profile: UserProfile): string {
   if (slot === 'unknown') return '';

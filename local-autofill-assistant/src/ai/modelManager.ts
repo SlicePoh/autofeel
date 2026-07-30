@@ -4,9 +4,9 @@ import type {
   WorkerToBackgroundMessage,
 } from '../messaging/types';
 
-// ---------------------------------------------------------------------------
+
 // Types
-// ---------------------------------------------------------------------------
+
 
 export interface ClassificationResult {
   slot: ProfileSlot;
@@ -32,17 +32,17 @@ interface PendingRequest {
   timer: ReturnType<typeof setTimeout>;
 }
 
-// ---------------------------------------------------------------------------
+
 // Timeouts
-// ---------------------------------------------------------------------------
+
 
 const CLASSIFICATION_TIMEOUT_MS = 30_000;
 const GENERATION_TIMEOUT_MS = 60_000;
 const LOAD_MODEL_TIMEOUT_MS = 120_000; // model downloads can be slow
 
-// ---------------------------------------------------------------------------
+
 // ModelManager — manages the worker and provides a Promise-based API
-// ---------------------------------------------------------------------------
+
 
 let worker: Worker | null = null;
 let pendingRequests = new Map<string, PendingRequest>();
@@ -173,9 +173,9 @@ function sendToWorker<T>(
   });
 }
 
-// ---------------------------------------------------------------------------
+
 // Public API
-// ---------------------------------------------------------------------------
+
 
 export async function ensureModelLoaded(
   modelType: 'classifier' | 'generator',

@@ -46,6 +46,7 @@ export default defineBackground(() => {
           return {
             type: 'SUGGESTION_RESULT',
             suggestion: ruleMatch.value,
+            slot: ruleMatch.slot,
             source: 'rule',
             confidence: ruleMatch.confidence,
           };
@@ -81,6 +82,7 @@ export default defineBackground(() => {
             return {
               type: 'SUGGESTION_RESULT',
               suggestion: aiMatch.value,
+              slot: aiMatch.slot,
               source: 'ai',
               confidence: aiMatch.confidence,
             };
@@ -166,9 +168,9 @@ export default defineBackground(() => {
   });
 });
 
-// ---------------------------------------------------------------------------
+
 // Helper: extract keywords from question text
-// ---------------------------------------------------------------------------
+
 
 const STOP_WORDS = new Set([
   'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being',

@@ -2,9 +2,9 @@ import type { FieldMeta } from '../messaging/types';
 import type { SuggestionData } from '../components/SuggestionCard';
 import { sendToBackground } from '../messaging/handlers';
 
-// ---------------------------------------------------------------------------
+
 // Autofill coordination — called from the content script
-// ---------------------------------------------------------------------------
+
 
 export async function requestSuggestion(
   fieldMeta: FieldMeta,
@@ -20,6 +20,7 @@ export async function requestSuggestion(
         suggestion: response.suggestion,
         source: response.source as 'rule' | 'ai' | 'knowledge',
         confidence: response.confidence,
+        slot: response.slot,
       };
     }
 

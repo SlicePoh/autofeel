@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-// ---------------------------------------------------------------------------
+
 // Profile Slot
-// ---------------------------------------------------------------------------
+
 
 export const ProfileSlotSchema = z.enum([
   'firstName',
@@ -43,9 +43,9 @@ export const ProfileSlotSchema = z.enum([
 
 export type ProfileSlot = z.infer<typeof ProfileSlotSchema>;
 
-// ---------------------------------------------------------------------------
+
 // Field Metadata — extracted from the DOM by the content script
-// ---------------------------------------------------------------------------
+
 
 export const FieldMetaSchema = z.object({
   fieldId: z.string(),
@@ -64,9 +64,9 @@ export const FieldMetaSchema = z.object({
 
 export type FieldMeta = z.infer<typeof FieldMetaSchema>;
 
-// ---------------------------------------------------------------------------
+
 // Content Script → Background messages
-// ---------------------------------------------------------------------------
+
 
 export const DetectFieldMessageSchema = z.object({
   type: z.literal('DETECT_FIELD'),
@@ -115,9 +115,9 @@ export const ContentToBackgroundMessageSchema = z.discriminatedUnion('type', [
 
 export type ContentToBackgroundMessage = z.infer<typeof ContentToBackgroundMessageSchema>;
 
-// ---------------------------------------------------------------------------
+
 // Background → Content Script response messages
-// ---------------------------------------------------------------------------
+
 
 const SuggestionSourceSchema = z.enum(['rule', 'ai', 'knowledge']);
 export type SuggestionSource = z.infer<typeof SuggestionSourceSchema>;
@@ -127,6 +127,7 @@ export const SuggestionResultSchema = z.object({
   suggestion: z.string().nullable(),
   source: SuggestionSourceSchema,
   confidence: z.number(),
+  slot: ProfileSlotSchema.optional(),
 });
 
 export const ReplyResultSchema = z.object({
@@ -153,9 +154,9 @@ export const BackgroundToContentMessageSchema = z.discriminatedUnion('type', [
 
 export type BackgroundToContentMessage = z.infer<typeof BackgroundToContentMessageSchema>;
 
-// ---------------------------------------------------------------------------
+
 // Background → AI Worker messages
-// ---------------------------------------------------------------------------
+
 
 export const LoadModelMessageSchema = z.object({
   type: z.literal('LOAD_MODEL'),
@@ -198,9 +199,9 @@ export const BackgroundToWorkerMessageSchema = z.discriminatedUnion('type', [
 
 export type BackgroundToWorkerMessage = z.infer<typeof BackgroundToWorkerMessageSchema>;
 
-// ---------------------------------------------------------------------------
+
 // AI Worker → Background messages
-// ---------------------------------------------------------------------------
+
 
 export const ClassificationResultSchema = z.object({
   type: z.literal('CLASSIFICATION_RESULT'),

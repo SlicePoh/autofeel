@@ -1,6 +1,6 @@
-// ---------------------------------------------------------------------------
+
 // Ghost Text Manager — renders inline completions in textareas/contenteditable
-// ---------------------------------------------------------------------------
+
 
 export interface GhostTextCallbacks {
   onAccept: (completion: string) => void;

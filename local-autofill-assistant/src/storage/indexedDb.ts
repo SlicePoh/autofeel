@@ -12,9 +12,9 @@ import {
   type StoredDocument,
 } from './profileStore';
 
-// ---------------------------------------------------------------------------
+
 // Database setup
-// ---------------------------------------------------------------------------
+
 
 interface AutoFeelDB {
   profiles: {
@@ -80,9 +80,9 @@ function getDb(): Promise<IDBPDatabase<AutoFeelDB>> {
   return dbPromise;
 }
 
-// ---------------------------------------------------------------------------
+
 // Profile CRUD
-// ---------------------------------------------------------------------------
+
 
 export async function getProfile(id: string): Promise<UserProfile | undefined> {
   const db = await getDb();
@@ -120,9 +120,9 @@ export async function deleteProfile(id: string): Promise<void> {
   await db.delete('profiles', id);
 }
 
-// ---------------------------------------------------------------------------
+
 // Reply Template CRUD
-// ---------------------------------------------------------------------------
+
 
 export async function getAllReplyTemplates(): Promise<ReplyTemplate[]> {
   const db = await getDb();
@@ -143,9 +143,9 @@ export async function deleteReplyTemplate(id: string): Promise<void> {
   await db.delete('replyTemplates', id);
 }
 
-// ---------------------------------------------------------------------------
+
 // Accepted Suggestion logging
-// ---------------------------------------------------------------------------
+
 
 export async function logAcceptedSuggestion(
   entry: Omit<AcceptedSuggestion, 'id'>,
@@ -168,9 +168,9 @@ export async function clearAcceptedSuggestions(): Promise<void> {
   await db.clear('acceptedSuggestions');
 }
 
-// ---------------------------------------------------------------------------
+
 // Knowledge Base CRUD
-// ---------------------------------------------------------------------------
+
 
 export async function saveKnowledgeEntry(entry: KnowledgeEntry): Promise<void> {
   const db = await getDb();
@@ -238,9 +238,9 @@ export async function clearKnowledgeBase(): Promise<void> {
   await db.clear('knowledgeBase');
 }
 
-// ---------------------------------------------------------------------------
+
 // Document Store CRUD
-// ---------------------------------------------------------------------------
+
 
 export async function saveDocument(doc: StoredDocument): Promise<void> {
   const db = await getDb();

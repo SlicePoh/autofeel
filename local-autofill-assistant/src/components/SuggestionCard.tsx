@@ -1,54 +1,14 @@
 import { computePosition, flip, shift, offset, autoUpdate } from '@floating-ui/dom';
 import type { ProfileSlot } from '../messaging/types';
 
-// ---------------------------------------------------------------------------
-// Slot display names
-// ---------------------------------------------------------------------------
 
-const SLOT_LABELS: Record<string, string> = {
-  firstName: 'First Name',
-  lastName: 'Last Name',
-  fullName: 'Name',
-  email: 'Email',
-  phone: 'Phone',
-  dateOfBirth: 'Date of Birth',
-  gender: 'Gender',
-  nationality: 'Nationality',
-  address1: 'Address',
-  address2: 'Address 2',
-  city: 'City',
-  state: 'State',
-  postalCode: 'ZIP Code',
-  country: 'Country',
-  university: 'University',
-  degree: 'Degree',
-  fieldOfStudy: 'Field of Study',
-  graduationYear: 'Graduation Year',
-  gpa: 'GPA',
-  company: 'Company',
-  jobTitle: 'Job Title',
-  yearsOfExperience: 'Experience',
-  skills: 'Skills',
-  website: 'Website',
-  linkedin: 'LinkedIn',
-  github: 'GitHub',
-  portfolio: 'Portfolio',
-  bio: 'Bio',
-  objective: 'Objective',
-  achievements: 'Achievements',
-  certifications: 'Certifications',
-  languages: 'Languages',
-  references: 'References',
-  knowledge: 'Learned Answer',
-};
+// Styles (injected into Shadow DOM) — compact, value-focused card
 
-// ---------------------------------------------------------------------------
-// Styles (injected into Shadow DOM)
-// ---------------------------------------------------------------------------
 
 const CARD_STYLES = `
   :host {
     all: initial;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
   * {
     box-sizing: border-box;
@@ -59,15 +19,16 @@ const CARD_STYLES = `
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 13px;
     line-height: 1.4;
-    background: #fff;
+    background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    max-width: 350px;
-    min-width: 200px;
-    padding: 10px 12px;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+    min-width: 220px;
+    max-width: 420px;
+    width: max-content;
+    padding: 10px 14px;
     z-index: 2147483647;
-    animation: af-fadein 150ms ease-out;
+    animation: af-fadein 120ms ease-out;
     color: #1a202c;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -78,97 +39,139 @@ const CARD_STYLES = `
       background: #1e293b;
       border-color: #334155;
       color: #e2e8f0;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.15);
     }
-    .af-slot { color: #94a3b8; }
     .af-value { color: #f1f5f9; }
-    .af-btn { color: #cbd5e1; border-color: #475569; }
-    .af-btn:hover { background: #334155; }
-    .af-btn-accept { background: #2563eb; color: #fff; border-color: #2563eb; }
-    .af-btn-accept:hover { background: #1d4ed8; }
-    .af-source { color: #64748b; }
+    .af-meta { color: #94a3b8; }
+    .af-source { color: #94a3b8; background: #334155; }
+    .af-action { color: #94a3b8; }
+    .af-action:hover { color: #e2e8f0; background: #334155; }
+    .af-action-accept { color: #60a5fa; }
+    .af-action-accept:hover { color: #93c5fd; background: #1e3a5f; }
+    .af-sep { color: #475569; }
     .af-edit-input {
       background: #0f172a;
-      border-color: #475569;
+      border-color: #3b82f6;
       color: #f1f5f9;
     }
+    .af-edit-hint { color: #94a3b8; }
   }
   @keyframes af-fadein {
-    from { opacity: 0; transform: translateY(-2px); }
+    from { opacity: 0; transform: translateY(-3px); }
     to { opacity: 1; transform: translateY(0); }
   }
-  .af-header {
+
+  /* Value is the primary visual focus */
+  .af-value {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: #1e293b;
+    overflow-wrap: anywhere;
+    padding: 2px 0;
+  }
+
+  /* Footer: metadata + actions on one line */
+  .af-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 6px;
+    margin-top: 6px;
+    gap: 8px;
   }
-  .af-slot {
+  .af-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     color: #64748b;
+    white-space: nowrap;
+  }
+  .af-brand {
+    font-weight: 600;
+    color: #3b82f6;
   }
   .af-source {
     font-size: 10px;
-    color: #94a3b8;
+    color: #64748b;
     padding: 1px 5px;
-    border-radius: 4px;
+    border-radius: 3px;
     background: #f1f5f9;
-  }
-  .af-value {
-    font-size: 14px;
-    color: #1e293b;
-    word-break: break-word;
-    margin-bottom: 8px;
-  }
-  .af-edit-input {
-    width: 100%;
-    font-size: 14px;
-    padding: 4px 8px;
-    border: 1px solid #cbd5e1;
-    border-radius: 4px;
-    outline: none;
-    margin-bottom: 8px;
-    font-family: inherit;
-  }
-  .af-edit-input:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 2px rgba(59,130,246,0.2);
   }
   .af-actions {
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 4px;
   }
-  .af-btn {
-    font-size: 12px;
-    padding: 4px 10px;
-    border-radius: 4px;
-    border: 1px solid #e2e8f0;
-    background: transparent;
-    cursor: pointer;
+  .af-action {
+    font-size: 11px;
     font-family: inherit;
-    color: #475569;
-    transition: background 100ms;
+    color: #64748b;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 3px;
+    transition: color 100ms, background 100ms;
   }
-  .af-btn:hover { background: #f1f5f9; }
-  .af-btn-accept {
-    background: #3b82f6;
-    color: #fff;
-    border-color: #3b82f6;
+  .af-action:hover {
+    color: #1e293b;
+    background: #f1f5f9;
   }
-  .af-btn-accept:hover { background: #2563eb; }
+  .af-action:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 1px;
+  }
+  .af-action-accept {
+    font-weight: 600;
+    color: #3b82f6;
+  }
+  .af-action-accept:hover {
+    color: #2563eb;
+    background: #eff6ff;
+  }
   .af-kbd {
     font-size: 10px;
-    color: #94a3b8;
-    margin-left: 4px;
+    opacity: 0.6;
+    margin-left: 2px;
+  }
+  .af-sep {
+    color: #cbd5e1;
+    font-size: 10px;
+    user-select: none;
+  }
+
+  /* Edit mode */
+  .af-edit-input {
+    width: 100%;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 5px 8px;
+    border: 1.5px solid #3b82f6;
+    border-radius: 6px;
+    outline: none;
+    font-family: inherit;
+    color: #1e293b;
+    background: #fff;
+  }
+  .af-edit-input:focus {
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+  .af-edit-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+  .af-edit-hint {
+    font-size: 11px;
+    color: #64748b;
   }
 `;
 
-// ---------------------------------------------------------------------------
+
 // Suggestion Card Manager — owns the Shadow DOM + Floating UI lifecycle
-// ---------------------------------------------------------------------------
+
 
 export interface SuggestionData {
   suggestion: string;
@@ -213,6 +216,14 @@ export class SuggestionCardManager {
     data: SuggestionData,
     callbacks: SuggestionCardCallbacks,
   ): void {
+    // Never show an empty card
+    if (!data.suggestion || data.suggestion.trim().length === 0) {
+      if (import.meta.env.DEV) {
+        console.warn('[AutoFeel][SuggestionCard] Refusing to show card with empty value');
+      }
+      return;
+    }
+
     this.hide(); // dismiss any existing card first
     this.callbacks = callbacks;
     this.currentValue = data.suggestion;
@@ -224,23 +235,29 @@ export class SuggestionCardManager {
     this.card = document.createElement('div');
     this.card.className = 'af-card';
     this.card.style.cssText = 'position:fixed;pointer-events:auto;';
+    this.card.setAttribute('role', 'tooltip');
+    this.card.setAttribute('aria-label', `AutoFeel suggestion: ${data.suggestion}`);
 
-    const slotLabel = data.slot ? (SLOT_LABELS[data.slot] ?? data.slot) : '';
+    const sourceLabel = data.source === 'ai' ? 'AI' : data.source === 'knowledge' ? 'Learned' : 'Rule';
     const truncated =
-      data.suggestion.length > 60
-        ? data.suggestion.slice(0, 57) + '…'
+      data.suggestion.length > 80
+        ? data.suggestion.slice(0, 77) + '\u2026'
         : data.suggestion;
 
     this.card.innerHTML = `
-      <div class="af-header">
-        <span class="af-slot">${escapeHtml(slotLabel)}</span>
-        <span class="af-source">${data.source === 'ai' ? '✦ AI' : data.source === 'knowledge' ? '📚 Learned' : '⚡ Rule'}</span>
-      </div>
       <div class="af-value" data-af="value">${escapeHtml(truncated)}</div>
-      <div class="af-actions">
-        <button class="af-btn af-btn-accept" data-af="accept">Accept<span class="af-kbd">Tab</span></button>
-        <button class="af-btn" data-af="edit">Edit</button>
-        <button class="af-btn" data-af="dismiss">Dismiss<span class="af-kbd">Esc</span></button>
+      <div class="af-footer">
+        <div class="af-meta">
+          <span class="af-brand">AutoFeel</span>
+          <span class="af-source">${escapeHtml(sourceLabel)}</span>
+        </div>
+        <div class="af-actions">
+          <button class="af-action af-action-accept" data-af="accept" aria-label="Accept AutoFeel suggestion">Tab<span class="af-kbd">accept</span></button>
+          <span class="af-sep">\u00b7</span>
+          <button class="af-action" data-af="edit" aria-label="Edit AutoFeel suggestion">Edit</button>
+          <span class="af-sep">\u00b7</span>
+          <button class="af-action" data-af="dismiss" aria-label="Dismiss AutoFeel suggestion">Esc</button>
+        </div>
       </div>
     `;
 
@@ -260,7 +277,7 @@ export class SuggestionCardManager {
       this.dismiss();
     });
 
-    // Position with Floating UI
+    // Position with Floating UI — anchored to the actual field element
     this.positionCard(anchor);
 
     // Global keyboard listener
@@ -290,14 +307,16 @@ export class SuggestionCardManager {
   }
 
   private accept(): void {
+    const cbs = this.callbacks;
     const value = this.currentValue;
     this.hide();
-    this.callbacks?.onAccept(value);
+    cbs?.onAccept(value);
   }
 
   private dismiss(): void {
+    const cbs = this.callbacks;
     this.hide();
-    this.callbacks?.onDismiss();
+    cbs?.onDismiss();
   }
 
   private startEdit(): void {
@@ -305,12 +324,15 @@ export class SuggestionCardManager {
     this.editing = true;
 
     const valueEl = this.card.querySelector('[data-af="value"]');
+    const footerEl = this.card.querySelector('.af-footer');
     if (!valueEl) return;
 
+    // Replace value with input
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'af-edit-input';
     input.value = this.currentValue;
+    input.setAttribute('aria-label', 'Edit suggestion value');
     input.addEventListener('input', () => {
       this.currentValue = input.value;
     });
@@ -323,6 +345,22 @@ export class SuggestionCardManager {
     });
 
     valueEl.replaceWith(input);
+
+    // Replace footer with edit-specific footer
+    if (footerEl) {
+      const editFooter = document.createElement('div');
+      editFooter.className = 'af-edit-footer';
+      editFooter.innerHTML = `
+        <span class="af-edit-hint">Enter to save \u00b7 Esc to cancel</span>
+        <button class="af-action" data-af="cancel" aria-label="Cancel editing">Cancel</button>
+      `;
+      editFooter.querySelector('[data-af="cancel"]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.dismiss();
+      });
+      footerEl.replaceWith(editFooter);
+    }
+
     input.focus();
     input.select();
   }
@@ -334,7 +372,13 @@ export class SuggestionCardManager {
     const update = () => {
       computePosition(anchor, card, {
         placement: 'bottom-start',
-        middleware: [offset(4), flip(), shift({ padding: 8 })],
+        middleware: [
+          offset(6),
+          flip({
+            fallbackPlacements: ['top-start', 'bottom-end', 'top-end'],
+          }),
+          shift({ padding: 8 }),
+        ],
       }).then(({ x, y }) => {
         card.style.left = `${x}px`;
         card.style.top = `${y}px`;
@@ -347,7 +391,7 @@ export class SuggestionCardManager {
   private handleKeyDown = (e: KeyboardEvent): void => {
     if (!this.isVisible()) return;
 
-    if (e.key === 'Tab' && !e.shiftKey) {
+    if (e.key === 'Tab' && !e.shiftKey && !this.editing) {
       e.preventDefault();
       e.stopPropagation();
       this.accept();
@@ -379,9 +423,9 @@ export class SuggestionCardManager {
   }
 }
 
-// ---------------------------------------------------------------------------
+
 // Utility
-// ---------------------------------------------------------------------------
+
 
 function escapeHtml(text: string): string {
   const div = document.createElement('div');

@@ -1,6 +1,6 @@
-// ---------------------------------------------------------------------------
+
 // Insert a suggestion value into a form field
-// ---------------------------------------------------------------------------
+
 
 export function insertValue(element: Element, value: string): void {
   if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {

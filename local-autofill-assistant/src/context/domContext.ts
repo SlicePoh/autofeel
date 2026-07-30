@@ -1,6 +1,6 @@
-// ---------------------------------------------------------------------------
+
 // DOM Context — ambient information about the form surrounding a field
-// ---------------------------------------------------------------------------
+
 
 export interface DOMContext {
   formHeading: string;

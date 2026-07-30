@@ -3,9 +3,9 @@ import { matchFieldToProfile, type RuleMatch } from './ruleEngine';
 import type { FieldMeta } from '../messaging/types';
 import type { UserProfile } from '../storage/profileStore';
 
-// ---------------------------------------------------------------------------
+
 // Helpers
-// ---------------------------------------------------------------------------
+
 
 function makeProfile(overrides: Partial<UserProfile> = {}): UserProfile {
   return {
@@ -67,9 +67,9 @@ function makeFieldMeta(overrides: Partial<FieldMeta> = {}): FieldMeta {
   };
 }
 
-// ---------------------------------------------------------------------------
+
 // Tests
-// ---------------------------------------------------------------------------
+
 
 describe('matchFieldToProfile', () => {
   const profile = makeProfile();

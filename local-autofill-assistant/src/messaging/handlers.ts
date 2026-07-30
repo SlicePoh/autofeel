@@ -6,9 +6,9 @@ import {
   type BackgroundToContentMessage,
 } from './types';
 
-// ---------------------------------------------------------------------------
+
 // Content Script → Background
-// ---------------------------------------------------------------------------
+
 
 export function sendToBackground(
   message: ContentToBackgroundMessage,
@@ -16,9 +16,9 @@ export function sendToBackground(
   return browser.runtime.sendMessage(message);
 }
 
-// ---------------------------------------------------------------------------
+
 // Background → Content Script
-// ---------------------------------------------------------------------------
+
 
 export function sendToContentScript(
   tabId: number,
@@ -27,9 +27,9 @@ export function sendToContentScript(
   return browser.tabs.sendMessage(tabId, message);
 }
 
-// ---------------------------------------------------------------------------
+
 // Background message listener (used in background.ts)
-// ---------------------------------------------------------------------------
+
 
 export type BackgroundMessageHandler = (
   message: ContentToBackgroundMessage,
@@ -55,9 +55,9 @@ export function onBackgroundMessage(handler: BackgroundMessageHandler): void {
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // Content Script message listener (used in content script)
-// ---------------------------------------------------------------------------
+
 
 export type ContentMessageHandler = (
   message: BackgroundToContentMessage,
