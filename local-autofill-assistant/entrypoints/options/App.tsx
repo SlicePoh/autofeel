@@ -9,7 +9,9 @@ import { getSettings, updateSettings, type Settings } from '../../src/storage/se
 import { getModelStatus, unloadModel } from '../../src/ai/modelManager';
 
 
+
 // Shared UI components
+
 
 
 function Field({ label, value, onChange, onBlur, type = 'text', multiline = false, error,
@@ -1016,9 +1018,91 @@ function DocumentsTab() {
   );
 }
 
-// ---------------------------------------------------------------------------
+async function extractTextFromFile(file: File): Promise<string> {
+  // For text files, read directly
+  if (file.type === 'text/plain' || file.name.endsWith('.txt') || file.name.endsWith('.rtf')) {
+    return file.text();
+  }
+
+  // For PDF files, try to extract text using basic PDF parsing
+  if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
+    try {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      // Simple text extraction — look for text between BT and ET operators
+      const text = extractTextFromPDFBytes(bytes);
+      if (text.length > 50) return text;
+    } catch {
+      // Fall through to fallback
+    }
+  }
+
+  // For DOCX, try to read the XML content
+  if (file.name.endsWith('.docx') || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    try {
+      const buffer = await file.arrayBuffer();
+      const text = await extractTextFromDocx(buffer);
+      if (text.length > 10) return text;
+    } catch {
+      // Fall through
+    }
+  }
+
+  // Fallback: just note that the file was uploaded but text extraction failed
+  return `[Document: ${file.name}] — Text extraction not available for this format. Please paste the text content in a custom field or knowledge entry for best results.`;
+}
+
+function extractTextFromPDFBytes(bytes: Uint8Array): string {
+  // Basic PDF text extraction — looks for text streams
+  const str = new TextDecoder('latin1').decode(bytes);
+  const textParts: string[] = [];
+
+  // Find text between parentheses in Tj/TJ operators (simplified)
+  const regex = /\(([^)]*)\)\s*Tj/g;
+  let match;
+  while ((match = regex.exec(str)) !== null) {
+    textParts.push(match[1]!);
+  }
+
+  // Also try stream content
+  const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  while ((match = streamRegex.exec(str)) !== null) {
+    const content = match[1]!;
+    // Extract readable ASCII text
+    const readable = content.replace(/[^\x20-\x7E\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (readable.length > 20) {
+      textParts.push(readable);
+    }
+  }
+
+  return textParts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+async function extractTextFromDocx(buffer: ArrayBuffer): Promise<string> {
+  // DOCX files are ZIP archives. Try to find document.xml
+  // Simple approach: look for text content between XML tags
+  const bytes = new Uint8Array(buffer);
+  const str = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+
+  // Look for <w:t> tags which contain the text in DOCX
+  const textParts: string[] = [];
+  const regex = /<w:t[^>]*>([^<]*)<\/w:t>/g;
+  let match;
+  while ((match = regex.exec(str)) !== null) {
+    if (match[1]) textParts.push(match[1]);
+  }
+
+  if (textParts.length > 0) {
+    return textParts.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Fallback: extract any readable text
+  return str.replace(/<[^>]+>/g, ' ').replace(/[^\x20-\x7E\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 5000);
+}
+
+
 // Main App with Tabs
-// ---------------------------------------------------------------------------
+
 
 type Tab = 'profile' | 'knowledge' | 'documents' | 'settings';
 

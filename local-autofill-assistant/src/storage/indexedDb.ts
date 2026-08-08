@@ -13,6 +13,7 @@ import {
 } from './profileStore';
 
 
+
 // Database setup
 
 
@@ -79,6 +80,7 @@ function getDb(): Promise<IDBPDatabase<AutoFeelDB>> {
   }
   return dbPromise;
 }
+
 
 
 // Profile CRUD

@@ -2,6 +2,50 @@ import { computePosition, flip, shift, offset, autoUpdate } from '@floating-ui/d
 import type { ProfileSlot } from '../messaging/types';
 
 
+// Slot display names
+
+
+const SLOT_LABELS: Record<string, string> = {
+  firstName: 'First Name',
+  lastName: 'Last Name',
+  fullName: 'Name',
+  email: 'Email',
+  phone: 'Phone',
+  dateOfBirth: 'Date of Birth',
+  gender: 'Gender',
+  nationality: 'Nationality',
+  address1: 'Address',
+  address2: 'Address 2',
+  city: 'City',
+  state: 'State',
+  postalCode: 'ZIP Code',
+  country: 'Country',
+  university: 'University',
+  degree: 'Degree',
+  fieldOfStudy: 'Field of Study',
+  graduationYear: 'Graduation Year',
+  gpa: 'GPA',
+  company: 'Company',
+  jobTitle: 'Job Title',
+  yearsOfExperience: 'Experience',
+  skills: 'Skills',
+  website: 'Website',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  portfolio: 'Portfolio',
+  bio: 'Bio',
+  objective: 'Objective',
+  achievements: 'Achievements',
+  certifications: 'Certifications',
+  languages: 'Languages',
+  references: 'References',
+  knowledge: 'Learned Answer',
+};
+
+
+// Styles (injected into Shadow DOM)
+
+
 // Styles (injected into Shadow DOM) — Skeuomorphic design
 
 
