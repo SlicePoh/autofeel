@@ -2,7 +2,7 @@ import { computePosition, flip, shift, offset, autoUpdate } from '@floating-ui/d
 import type { ProfileSlot } from '../messaging/types';
 
 
-// Styles (injected into Shadow DOM) — compact, value-focused card
+// Styles (injected into Shadow DOM) — Skeuomorphic design
 
 
 const CARD_STYLES = `
@@ -19,42 +19,50 @@ const CARD_STYLES = `
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 13px;
     line-height: 1.4;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+    background: linear-gradient(180deg, #fefefe 0%, #f5f0e8 100%);
+    border: 1px solid #c4b89a;
+    border-top-color: #e8e0d0;
+    border-radius: 8px;
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.15),
+      0 1px 3px rgba(0, 0, 0, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
     min-width: 220px;
     max-width: 420px;
     width: max-content;
     padding: 10px 14px;
     z-index: 2147483647;
     animation: af-fadein 120ms ease-out;
-    color: #1a202c;
+    color: #3d3425;
   }
   @media (prefers-reduced-motion: reduce) {
     .af-card { animation: none; }
   }
   @media (prefers-color-scheme: dark) {
     .af-card {
-      background: #1e293b;
-      border-color: #334155;
-      color: #e2e8f0;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.15);
+      background: linear-gradient(180deg, #3a3228 0%, #2a2318 100%);
+      border-color: #5a4d3a;
+      border-top-color: #6b5d48;
+      color: #ede6d6;
+      box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.4),
+        0 1px 3px rgba(0, 0, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
-    .af-value { color: #f1f5f9; }
-    .af-meta { color: #94a3b8; }
-    .af-source { color: #94a3b8; background: #334155; }
-    .af-action { color: #94a3b8; }
-    .af-action:hover { color: #e2e8f0; background: #334155; }
-    .af-action-accept { color: #60a5fa; }
-    .af-action-accept:hover { color: #93c5fd; background: #1e3a5f; }
-    .af-sep { color: #475569; }
+    .af-value { color: #f5eed8; }
+    .af-meta { color: #a89a80; }
+    .af-source { color: #a89a80; background: #4a3e2e; border-color: #6b5d48; }
+    .af-action { color: #a89a80; background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; }
+    .af-action:hover { color: #f5eed8; background: linear-gradient(180deg, #5a4d3a, #4a3e2e); }
+    .af-action-accept { color: #f5c542; border-color: #8b6914; }
+    .af-action-accept:hover { color: #ffe066; background: linear-gradient(180deg, #5a4818, #4a3e2e); }
+    .af-sep { color: #6b5d48; }
     .af-edit-input {
-      background: #0f172a;
-      border-color: #3b82f6;
-      color: #f1f5f9;
+      background: #2a2318;
+      border-color: #8b6914;
+      color: #f5eed8;
     }
-    .af-edit-hint { color: #94a3b8; }
+    .af-edit-hint { color: #a89a80; }
   }
   @keyframes af-fadein {
     from { opacity: 0; transform: translateY(-3px); }
@@ -66,9 +74,10 @@ const CARD_STYLES = `
     font-size: 14px;
     font-weight: 500;
     line-height: 1.4;
-    color: #1e293b;
+    color: #2c1f0e;
     overflow-wrap: anywhere;
     padding: 2px 0;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
   }
 
   /* Footer: metadata + actions on one line */
@@ -78,25 +87,31 @@ const CARD_STYLES = `
     justify-content: space-between;
     margin-top: 6px;
     gap: 8px;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    padding-top: 6px;
   }
   .af-meta {
     display: flex;
     align-items: center;
     gap: 6px;
     font-size: 11px;
-    color: #64748b;
+    color: #7a6b52;
     white-space: nowrap;
   }
   .af-brand {
-    font-weight: 600;
-    color: #3b82f6;
+    font-weight: 700;
+    color: #8b6914;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
   }
   .af-source {
     font-size: 10px;
-    color: #64748b;
-    padding: 1px 5px;
+    color: #7a6b52;
+    padding: 1px 6px;
     border-radius: 3px;
-    background: #f1f5f9;
+    background: linear-gradient(180deg, #f0e8d8, #e5dbc6);
+    border: 1px solid #c4b89a;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
   }
   .af-actions {
     display: flex;
@@ -106,29 +121,39 @@ const CARD_STYLES = `
   .af-action {
     font-size: 11px;
     font-family: inherit;
-    color: #64748b;
-    background: none;
-    border: none;
+    color: #5a4d3a;
+    background: linear-gradient(180deg, #f7f0e4, #e8dfc8);
+    border: 1px solid #c4b89a;
+    border-bottom-color: #a89a80;
     cursor: pointer;
-    padding: 2px 6px;
-    border-radius: 3px;
-    transition: color 100ms, background 100ms;
+    padding: 2px 7px;
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    transition: background 100ms;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
   }
   .af-action:hover {
-    color: #1e293b;
-    background: #f1f5f9;
+    color: #2c1f0e;
+    background: linear-gradient(180deg, #fff8ec, #f0e8d8);
+  }
+  .af-action:active {
+    background: linear-gradient(180deg, #e0d8c4, #ede6d6);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
   }
   .af-action:focus-visible {
-    outline: 2px solid #3b82f6;
+    outline: 2px solid #8b6914;
     outline-offset: 1px;
   }
   .af-action-accept {
     font-weight: 600;
-    color: #3b82f6;
+    color: #6b4e00;
+    background: linear-gradient(180deg, #ffe680, #f0c830);
+    border-color: #c4a018;
+    border-bottom-color: #a88514;
   }
   .af-action-accept:hover {
-    color: #2563eb;
-    background: #eff6ff;
+    color: #4a3500;
+    background: linear-gradient(180deg, #fff0a0, #f5d040);
   }
   .af-kbd {
     font-size: 10px;
@@ -136,7 +161,7 @@ const CARD_STYLES = `
     margin-left: 2px;
   }
   .af-sep {
-    color: #cbd5e1;
+    color: #c4b89a;
     font-size: 10px;
     user-select: none;
   }
@@ -147,15 +172,16 @@ const CARD_STYLES = `
     font-size: 14px;
     font-weight: 500;
     padding: 5px 8px;
-    border: 1.5px solid #3b82f6;
-    border-radius: 6px;
+    border: 1.5px solid #8b6914;
+    border-radius: 5px;
     outline: none;
     font-family: inherit;
-    color: #1e293b;
-    background: #fff;
+    color: #2c1f0e;
+    background: #fffef8;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
   }
   .af-edit-input:focus {
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06), 0 0 0 3px rgba(139, 105, 20, 0.15);
   }
   .af-edit-footer {
     display: flex;
@@ -165,7 +191,7 @@ const CARD_STYLES = `
   }
   .af-edit-hint {
     font-size: 11px;
-    color: #64748b;
+    color: #7a6b52;
   }
 `;
 

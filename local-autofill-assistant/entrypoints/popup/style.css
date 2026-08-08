@@ -1,2 +1,183 @@
 @import "tailwindcss";
 
+/* Skeuomorphic base styles for popup */
+body {
+  background: linear-gradient(180deg, #f5f0e6 0%, #ede4d4 100%);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.skeu-popup {
+  background: linear-gradient(180deg, #fefdfb 0%, #f5f0e6 100%);
+  border: 1px solid #c4b89a;
+  border-radius: 10px;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  padding: 16px;
+  width: 288px;
+}
+
+.skeu-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #2c1f0e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.skeu-badge-active {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4a7c10;
+  background: linear-gradient(180deg, #d4f0a0, #b8e070);
+  border: 1px solid #8cb830;
+  padding: 2px 8px;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.skeu-badge-off {
+  font-size: 11px;
+  font-weight: 600;
+  color: #7a6b52;
+  background: linear-gradient(180deg, #ede6d6, #ddd5c0);
+  border: 1px solid #c4b89a;
+  padding: 2px 8px;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.skeu-domain {
+  font-size: 11px;
+  color: #7a6b52;
+  margin-top: 4px;
+}
+
+.skeu-divider {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c4b89a, transparent);
+  margin: 12px 0;
+}
+
+.skeu-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.skeu-toggle-label {
+  font-size: 13px;
+  color: #3d3425;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.skeu-toggle-track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 200ms;
+  border: 1px solid #a89a80;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.skeu-toggle-track-on {
+  background: linear-gradient(180deg, #7bab30, #5a8c18);
+  border-color: #4a7c10;
+}
+
+.skeu-toggle-track-off {
+  background: linear-gradient(180deg, #d4c9a8, #bfb394);
+}
+
+.skeu-toggle-thumb {
+  position: absolute;
+  top: 1px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff, #f0e8d8);
+  border: 1px solid #c4b89a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: transform 200ms;
+}
+
+.skeu-toggle-thumb-on {
+  transform: translateX(17px);
+}
+
+.skeu-toggle-thumb-off {
+  transform: translateX(1px);
+}
+
+.skeu-btn {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 100ms;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.skeu-btn-block {
+  background: linear-gradient(180deg, #f7f0e4, #e8dfc8);
+  border: 1px solid #c4b89a;
+  border-bottom-color: #a89a80;
+  color: #8b3a3a;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.skeu-btn-block:hover {
+  background: linear-gradient(180deg, #fff0f0, #ffe0e0);
+}
+
+.skeu-btn-unblock {
+  background: linear-gradient(180deg, #f0f7e4, #daf0c0);
+  border: 1px solid #8cb830;
+  color: #4a7c10;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.skeu-btn-unblock:hover {
+  background: linear-gradient(180deg, #e0f7d0, #c8f0a0);
+}
+
+.skeu-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: #8b6914;
+  text-decoration: none;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.skeu-link:hover {
+  color: #6b4e00;
+  text-decoration: underline;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: linear-gradient(180deg, #2a2318, #1e1a12);
+  }
+  .skeu-popup {
+    background: linear-gradient(180deg, #3a3228, #2a2318);
+    border-color: #5a4d3a;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .skeu-title { color: #f5eed8; text-shadow: none; }
+  .skeu-domain { color: #a89a80; }
+  .skeu-toggle-label { color: #ede6d6; text-shadow: none; }
+  .skeu-divider { background: linear-gradient(90deg, transparent, #5a4d3a, transparent); }
+  .skeu-link { color: #d4a844; }
+  .skeu-link:hover { color: #e0b854; }
+  .skeu-badge-active { background: linear-gradient(180deg, #4a7c10, #3a6808); border-color: #5a8c18; color: #d4f0a0; }
+  .skeu-badge-off { background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; color: #a89a80; }
+  .skeu-toggle-track-off { background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; }
+  .skeu-toggle-thumb { background: linear-gradient(180deg, #ede6d6, #d4c9a8); border-color: #a89a80; }
+  .skeu-btn-block { background: linear-gradient(180deg, #4a3228, #3a2820); border-color: #5a4d3a; color: #e08080; }
+  .skeu-btn-unblock { background: linear-gradient(180deg, #2a3a20, #1e2a18); border-color: #4a7c10; color: #a8d860; }
+}

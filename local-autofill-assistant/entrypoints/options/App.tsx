@@ -15,14 +15,12 @@ import { getModelStatus, unloadModel } from '../../src/ai/modelManager';
 function Field({ label, value, onChange, onBlur, type = 'text', multiline = false, error,
 }: { label: string; value: string; onChange: (v: string) => void; onBlur: () => void; 
     type?: string; multiline?: boolean; error?: string }) {
-  const cls =
-    'mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500';
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700">{label}</label>
+      <label className="skeu-label">{label}</label>
       {multiline ? (
         <textarea
-          className={`${cls} resize-y`}
+          className="skeu-input resize-y"
           rows={3}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -30,14 +28,14 @@ function Field({ label, value, onChange, onBlur, type = 'text', multiline = fals
         />
       ) : (
         <input
-          className={cls}
+          className="skeu-input"
           type={type}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
         />
       )}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-xs" style={{ color: '#a83030' }}>{error}</p>}
     </div>
   );
 }
@@ -45,7 +43,7 @@ function Field({ label, value, onChange, onBlur, type = 'text', multiline = fals
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-8">
-      <h2 className="text-lg font-semibold text-gray-800 border-b pb-2 mb-4">
+      <h2 className="skeu-section-title">
         {title}
       </h2>
       <div className="grid gap-4">{children}</div>
@@ -56,9 +54,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Toast({ visible, message = 'Saved' }: { visible: boolean; message?: string }) {
   return (
     <div
-      className={`fixed bottom-6 right-6 rounded-md bg-green-600 px-4 py-2 text-sm text-white shadow-lg transition-opacity duration-300 ${
-        visible ? 'opacity-100' : 'opacity-0 pointer-events-none'
-      }`}
+      className="skeu-toast"
+      style={{ opacity: visible ? 1 : 0, pointerEvents: visible ? 'auto' : 'none' }}
     >
       {message}
     </div>
@@ -69,22 +66,18 @@ function Toggle({ label, checked, onChange, description }: {
   label: string; checked: boolean; onChange: (v: boolean) => void; description?: string;
 }) {
   return (
-    <div className="flex items-center justify-between py-2">
-      <div>
-        <p className="text-sm font-medium text-gray-700">{label}</p>
-        {description && <p className="text-xs text-gray-500">{description}</p>}
+    <div className="skeu-toggle-row">
+      <div className="skeu-toggle-info">
+        <p className="skeu-toggle-label">{label}</p>
+        {description && <p className="skeu-toggle-desc">{description}</p>}
       </div>
       <button
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-          checked ? 'bg-blue-600' : 'bg-gray-300'
-        }`}
+        className={`skeu-toggle-track ${checked ? 'skeu-toggle-track-on' : 'skeu-toggle-track-off'}`}
       >
-        <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transform transition-transform duration-200 ${
-          checked ? 'translate-x-5' : 'translate-x-0'
-        }`} />
+        <span className={`skeu-toggle-thumb ${checked ? 'skeu-toggle-thumb-on' : 'skeu-toggle-thumb-off'}`} />
       </button>
     </div>
   );
@@ -157,20 +150,20 @@ function ReplyTemplatesSection() {
       ))}
 
       {adding ? (
-        <div className="rounded-md border border-gray-200 p-4 space-y-3">
+        <div className="skeu-card p-4 space-y-3">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Name</label>
+            <label className="skeu-label">Name</label>
             <input
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="skeu-input"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="e.g. LinkedIn Reply"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Tone</label>
+            <label className="skeu-label">Tone</label>
             <select
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="skeu-input"
               value={newTone}
               onChange={(e) => setNewTone(e.target.value as Tone)}
             >
@@ -180,9 +173,9 @@ function ReplyTemplatesSection() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Prompt text</label>
+            <label className="skeu-label">Prompt text</label>
             <textarea
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm resize-y focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="skeu-input resize-y"
               rows={3}
               value={newPrompt}
               onChange={(e) => setNewPrompt(e.target.value)}
@@ -190,17 +183,17 @@ function ReplyTemplatesSection() {
             />
           </div>
           <div className="flex gap-2">
-            <button className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700" onClick={handleAdd}>
+            <button className="skeu-btn-primary" onClick={handleAdd}>
               Save Template
             </button>
-            <button className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50" onClick={() => setAdding(false)}>
+            <button className="skeu-btn-secondary" onClick={() => setAdding(false)}>
               Cancel
             </button>
           </div>
         </div>
       ) : (
         <button
-          className="inline-flex items-center rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+          className="skeu-btn-secondary"
           onClick={() => setAdding(true)}
         >
           + Add Template
@@ -318,7 +311,7 @@ function SettingsTab() {
 
       <Section title="AI Settings">
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="skeu-label">
             Rule engine confidence threshold: {settings.ruleConfidenceThreshold.toFixed(2)}
           </label>
           <input
@@ -328,12 +321,12 @@ function SettingsTab() {
             step="0.05"
             value={settings.ruleConfidenceThreshold}
             onChange={(e) => update({ ruleConfidenceThreshold: parseFloat(e.target.value) })}
-            className="mt-1 w-full"
+            className="skeu-slider"
           />
-          <p className="text-xs text-gray-500">Higher = fewer but more accurate rule matches</p>
+          <p className="skeu-toggle-desc mt-1">Higher = fewer but more accurate rule matches</p>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="skeu-label">
             AI classification threshold: {settings.aiConfidenceThreshold.toFixed(2)}
           </label>
           <input
@@ -343,17 +336,17 @@ function SettingsTab() {
             step="0.05"
             value={settings.aiConfidenceThreshold}
             onChange={(e) => update({ aiConfidenceThreshold: parseFloat(e.target.value) })}
-            className="mt-1 w-full"
+            className="skeu-slider"
           />
-          <p className="text-xs text-gray-500">Higher = fewer AI suggestions, lower false positives</p>
+          <p className="skeu-toggle-desc mt-1">Higher = fewer AI suggestions, lower false positives</p>
         </div>
       </Section>
 
       <Section title="Privacy & Security">
         <div>
-          <label className="block text-sm font-medium text-gray-700">Blocked domains</label>
+          <label className="skeu-label">Blocked domains</label>
           <textarea
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm resize-y focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="skeu-input resize-y"
             rows={4}
             value={settings.blockedDomains.join('\n')}
             onChange={(e) => {
@@ -369,22 +362,13 @@ function SettingsTab() {
           <p className="text-xs text-gray-500 mt-1">One domain per line. AutoFeel won't activate on these sites.</p>
         </div>
         <div className="flex flex-wrap gap-3 pt-2">
-          <button
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-            onClick={handleClearHistory}
-          >
+          <button className="skeu-btn-secondary" onClick={handleClearHistory}>
             Clear suggestion history
           </button>
-          <button
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-            onClick={handleExportData}
-          >
+          <button className="skeu-btn-secondary" onClick={handleExportData}>
             Export all data
           </button>
-          <button
-            className="rounded-md border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
-            onClick={handleDeleteAll}
-          >
+          <button className="skeu-btn-danger" onClick={handleDeleteAll}>
             Delete all data
           </button>
         </div>
@@ -396,10 +380,7 @@ function SettingsTab() {
           <p>Generation: Phi-3-mini-4k-instruct-q4</p>
           <p>Device: WebGPU (auto-detected, WASM fallback)</p>
         </div>
-        <button
-          className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-          onClick={handleUnloadModel}
-        >
+        <button className="skeu-btn-secondary" onClick={handleUnloadModel}>
           Unload model (free memory)
         </button>
       </Section>
@@ -577,17 +558,11 @@ function ProfileTab() {
 
       <ReplyTemplatesSection />
 
-      <section className="mt-10 flex gap-3 border-t pt-6">
-        <button
-          className="rounded-md bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200"
-          onClick={handleExport}
-        >
+      <section className="mt-10 flex gap-3 border-t pt-6" style={{ borderColor: '#d4c9a8' }}>
+        <button className="skeu-btn-secondary" onClick={handleExport}>
           Export Profile
         </button>
-        <button
-          className="rounded-md bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200"
-          onClick={handleImport}
-        >
+        <button className="skeu-btn-secondary" onClick={handleImport}>
           Import Profile
         </button>
       </section>
@@ -635,16 +610,16 @@ function CustomFieldsSection({ profile, onSave }: { profile: UserProfile; onSave
       {entries.map(([key, value]) => (
         <div key={key} className="flex gap-2 items-start">
           <div className="flex-1">
-            <label className="block text-xs font-medium text-gray-600">{key}</label>
+            <label className="skeu-label">{key}</label>
             <textarea
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm resize-y focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="skeu-input resize-y"
               rows={2}
               defaultValue={value}
               onBlur={(e) => handleUpdate(key, e.target.value)}
             />
           </div>
           <button
-            className="mt-5 shrink-0 text-xs text-red-600 hover:text-red-800"
+            className="mt-5 shrink-0 text-xs hover:underline" style={{ color: '#a83030' }}
             onClick={() => handleRemove(key)}
           >
             Remove
@@ -652,29 +627,26 @@ function CustomFieldsSection({ profile, onSave }: { profile: UserProfile; onSave
         </div>
       ))}
 
-      <div className="flex gap-2 items-end border-t border-gray-100 pt-3">
+      <div className="flex gap-2 items-end pt-3" style={{ borderTop: '1px solid #e5dbc6' }}>
         <div className="flex-1">
-          <label className="block text-xs font-medium text-gray-600">Field Name</label>
+          <label className="skeu-label">Field Name</label>
           <input
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="skeu-input"
             value={newKey}
             onChange={(e) => setNewKey(e.target.value)}
             placeholder="e.g. Hobbies, Visa Status"
           />
         </div>
         <div className="flex-1">
-          <label className="block text-xs font-medium text-gray-600">Value</label>
+          <label className="skeu-label">Value</label>
           <input
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="skeu-input"
             value={newValue}
             onChange={(e) => setNewValue(e.target.value)}
             placeholder="Enter value"
           />
         </div>
-        <button
-          className="shrink-0 rounded-md bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700"
-          onClick={handleAdd}
-        >
+        <button className="skeu-btn-primary shrink-0" onClick={handleAdd}>
           Add
         </button>
       </div>
@@ -750,7 +722,7 @@ function KnowledgeBaseTab() {
   return (
     <div>
       <Section title="Learned Q&A Entries">
-        <p className="text-xs text-gray-500 -mt-2 mb-3">
+          <p className="text-xs -mt-2 mb-3" style={{ color: '#7a6b52' }}>
           AutoFeel learns from your answers. When you fill a text field with a substantial answer, it's saved here and suggested next time a similar question appears.
         </p>
 
@@ -759,19 +731,19 @@ function KnowledgeBaseTab() {
         )}
 
         {entries.map((entry) => (
-          <div key={entry.id} className="rounded-md border border-gray-200 p-3">
+          <div key={entry.id} className="skeu-card">
             <div className="flex justify-between items-start">
               <div className="flex-1">
-                <p className="text-sm font-medium text-gray-800">{entry.question}</p>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-sm font-medium" style={{ color: '#2c1f0e' }}>{entry.question}</p>
+                <p className="text-xs mt-0.5" style={{ color: '#7a6b52' }}>
                   <span className="capitalize">{entry.category}</span>
                   {entry.domain && <> · {entry.domain}</>}
                   {' '}· Used {entry.usageCount}×
                 </p>
-                <p className="mt-2 text-sm text-gray-600 whitespace-pre-wrap line-clamp-3">{entry.answer}</p>
+                <p className="mt-2 text-sm whitespace-pre-wrap line-clamp-3" style={{ color: '#4a3e2e' }}>{entry.answer}</p>
               </div>
               <button
-                className="ml-3 shrink-0 text-xs text-red-600 hover:text-red-800"
+                className="ml-3 shrink-0 text-xs hover:underline" style={{ color: '#a83030' }}
                 onClick={() => handleDelete(entry.id)}
               >
                 Delete
@@ -782,21 +754,21 @@ function KnowledgeBaseTab() {
       </Section>
 
       {adding ? (
-        <section className="mt-6 rounded-md border border-gray-200 p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-gray-700">Add Knowledge Entry</h3>
+        <section className="mt-6 skeu-card p-4 space-y-3">
+          <h3 className="text-sm font-semibold" style={{ color: '#3d3425' }}>Add Knowledge Entry</h3>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Question / Field Label</label>
+            <label className="skeu-label">Question / Field Label</label>
             <input
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="skeu-input"
               value={newQuestion}
               onChange={(e) => setNewQuestion(e.target.value)}
               placeholder="e.g. Describe your most impactful project"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Category</label>
+            <label className="skeu-label">Category</label>
             <select
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="skeu-input"
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
             >
@@ -806,9 +778,9 @@ function KnowledgeBaseTab() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Your Answer</label>
+            <label className="skeu-label">Your Answer</label>
             <textarea
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm resize-y"
+              className="skeu-input resize-y"
               rows={5}
               value={newAnswer}
               onChange={(e) => setNewAnswer(e.target.value)}
@@ -816,27 +788,21 @@ function KnowledgeBaseTab() {
             />
           </div>
           <div className="flex gap-2">
-            <button className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700" onClick={handleAdd}>
+            <button className="skeu-btn-primary" onClick={handleAdd}>
               Save Entry
             </button>
-            <button className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50" onClick={() => setAdding(false)}>
+            <button className="skeu-btn-secondary" onClick={() => setAdding(false)}>
               Cancel
             </button>
           </div>
         </section>
       ) : (
         <div className="mt-4 flex gap-3">
-          <button
-            className="inline-flex items-center rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
-            onClick={() => setAdding(true)}
-          >
+          <button className="skeu-btn-secondary" onClick={() => setAdding(true)}>
             + Add Entry Manually
           </button>
           {entries.length > 0 && (
-            <button
-              className="inline-flex items-center rounded-md border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
-              onClick={handleClearAll}
-            >
+            <button className="skeu-btn-danger" onClick={handleClearAll}>
               Clear All
             </button>
           )}
@@ -966,24 +932,18 @@ function DocumentsTab() {
         </p>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center hover:border-blue-400 transition-colors">
-            <h3 className="text-sm font-semibold text-gray-700">Resume / CV</h3>
-            <p className="text-xs text-gray-500 mt-1">PDF, DOCX, or TXT</p>
-            <button
-              className="mt-3 rounded-md bg-blue-600 px-3 py-1.5 text-xs text-white hover:bg-blue-700"
-              onClick={() => handleUpload('resume')}
-            >
+          <div className="skeu-upload-zone">
+            <h3 className="text-sm font-semibold" style={{ color: '#3d3425' }}>Resume / CV</h3>
+            <p className="text-xs mt-1" style={{ color: '#7a6b52' }}>PDF, DOCX, or TXT</p>
+            <button className="skeu-btn-primary mt-3" style={{ fontSize: '12px', padding: '5px 12px' }} onClick={() => handleUpload('resume')}>
               Upload Resume
             </button>
           </div>
 
-          <div className="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center hover:border-blue-400 transition-colors">
-            <h3 className="text-sm font-semibold text-gray-700">Cover Letter Template</h3>
-            <p className="text-xs text-gray-500 mt-1">PDF, DOCX, or TXT</p>
-            <button
-              className="mt-3 rounded-md bg-blue-600 px-3 py-1.5 text-xs text-white hover:bg-blue-700"
-              onClick={() => handleUpload('coverLetter')}
-            >
+          <div className="skeu-upload-zone">
+            <h3 className="text-sm font-semibold" style={{ color: '#3d3425' }}>Cover Letter Template</h3>
+            <p className="text-xs mt-1" style={{ color: '#7a6b52' }}>PDF, DOCX, or TXT</p>
+            <button className="skeu-btn-primary mt-3" style={{ fontSize: '12px', padding: '5px 12px' }} onClick={() => handleUpload('coverLetter')}>
               Upload Cover Letter
             </button>
           </div>
@@ -1045,10 +1005,7 @@ function DocumentsTab() {
         )}
 
         <div className="mt-4">
-          <button
-            className="inline-flex items-center rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
-            onClick={() => handleUpload('other')}
-          >
+          <button className="skeu-btn-secondary" onClick={() => handleUpload('other')}>
             + Upload Other Document
           </button>
         </div>
@@ -1069,49 +1026,33 @@ function App() {
   const [tab, setTab] = useState<Tab>('profile');
 
   return (
-    <div className="mx-auto max-w-2xl p-8 pb-24">
-      <h1 className="text-2xl font-bold text-gray-900">AutoFeel</h1>
-      <p className="mt-1 text-sm text-gray-500">
+    <div className="skeu-page" style={{ marginBottom: '96px' }}>
+      <h1 className="skeu-page-title">AutoFeel</h1>
+      <p className="skeu-page-subtitle">
         Your data is stored locally and never sent to any server.
       </p>
 
-      <nav className="mt-6 flex border-b">
+      <nav className="skeu-tabs">
         <button
-          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-            tab === 'profile'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
+          className={`skeu-tab ${tab === 'profile' ? 'skeu-tab-active' : ''}`}
           onClick={() => setTab('profile')}
         >
           Profile
         </button>
         <button
-          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-            tab === 'knowledge'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
+          className={`skeu-tab ${tab === 'knowledge' ? 'skeu-tab-active' : ''}`}
           onClick={() => setTab('knowledge')}
         >
           Knowledge Base
         </button>
         <button
-          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-            tab === 'documents'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
+          className={`skeu-tab ${tab === 'documents' ? 'skeu-tab-active' : ''}`}
           onClick={() => setTab('documents')}
         >
           Documents
         </button>
         <button
-          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-            tab === 'settings'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
+          className={`skeu-tab ${tab === 'settings' ? 'skeu-tab-active' : ''}`}
           onClick={() => setTab('settings')}
         >
           Settings

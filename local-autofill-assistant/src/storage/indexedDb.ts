@@ -223,6 +223,53 @@ export async function searchKnowledge(queryText: string): Promise<KnowledgeEntry
     .map((s) => s.entry);
 }
 
+export interface ScoredKnowledgeEntry {
+  entry: KnowledgeEntry;
+  score: number;
+}
+
+export async function findSimilarQA(question: string, answer: string): Promise<ScoredKnowledgeEntry[]> {
+  const all = await getAllKnowledgeEntries();
+  if (all.length === 0) return [];
+
+  const queryWords = `${question} ${answer}`
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length > 2);
+
+  const scored: ScoredKnowledgeEntry[] = all.map((entry) => {
+    const entryText = `${entry.question} ${entry.answer} ${entry.keywords.join(' ')}`.toLowerCase();
+    let score = 0;
+
+    // Question similarity (weighted higher)
+    const qWords = question.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+    for (const word of qWords) {
+      if (entry.question.toLowerCase().includes(word)) score += 2;
+      else if (entry.keywords.some((k) => k.includes(word))) score += 1;
+    }
+
+    // Answer similarity
+    const aWords = answer.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
+    for (const word of aWords.slice(0, 10)) {
+      if (entry.answer.toLowerCase().includes(word)) score += 0.5;
+    }
+
+    // Exact question match bonus
+    if (entry.question.toLowerCase() === question.toLowerCase()) score += 10;
+
+    // Normalize by query word count
+    const maxPossible = qWords.length * 2 + Math.min(aWords.length, 10) * 0.5;
+    const normalized = maxPossible > 0 ? score / maxPossible : 0;
+
+    return { entry, score: normalized };
+  });
+
+  return scored
+    .filter((s) => s.score > 0.15)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+}
+
 export async function incrementKnowledgeUsage(id: string): Promise<void> {
   const db = await getDb();
   const entry = await db.get('knowledgeBase', id);

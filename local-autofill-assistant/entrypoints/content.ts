@@ -2,6 +2,7 @@ import { detectActiveField } from '../src/autofill/fieldDetector';
 import { requestSuggestion, reportAccepted } from '../src/autofill/autofillEngine';
 import { insertValue } from '../src/autofill/insertSuggestion';
 import { SuggestionCardManager } from '../src/components/SuggestionCard';
+import { QASavePromptManager } from '../src/components/QASavePrompt';
 import { ReplySuggestionsManager } from '../src/components/ReplySuggestions';
 import { captureSelectionContext } from '../src/context/selectionContext';
 import { captureCursorContext, isLongFormField } from '../src/context/cursorContext';
@@ -14,6 +15,7 @@ export default defineContentScript({
     console.log('AutoFeel content script loaded on:', location.href);
 
     const card = new SuggestionCardManager();
+    const qaPrompt = new QASavePromptManager();
     const replyPanel = new ReplySuggestionsManager();
     const ghostText = new GhostTextManager();
 
@@ -137,17 +139,20 @@ export default defineContentScript({
       replyActionBtn.style.cssText = `
         position: fixed;
         z-index: 2147483646;
-        background: #3b82f6;
+        background: linear-gradient(180deg, #8b6914, #6b4e00);
         color: #fff;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         font-size: 12px;
-        font-weight: 500;
-        padding: 5px 10px;
-        border-radius: 6px;
+        font-weight: 600;
+        padding: 5px 12px;
+        border-radius: 5px;
+        border: 1px solid #5a4200;
+        border-top-color: #a88514;
         cursor: pointer;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.15);
         user-select: none;
         pointer-events: auto;
+        text-shadow: 0 1px 0 rgba(0,0,0,0.2);
       `;
       replyActionBtn.textContent = '✦ Suggest Reply';
 
@@ -392,6 +397,8 @@ export default defineContentScript({
 
     // Track which fields had content before focus (to detect new entries)
     const fieldInitialValues = new WeakMap<Element, string>();
+    // Track fields already prompted (avoid duplicate prompts in same session)
+    const promptedFields = new WeakSet<Element>();
 
     document.addEventListener('focusin', (e) => {
       const target = e.target;
@@ -403,30 +410,154 @@ export default defineContentScript({
     document.addEventListener('focusout', (e) => {
       const target = e.target;
       if (!(target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement)) return;
+      if (promptedFields.has(target)) return;
 
       const currentValue = target.value.trim();
       const initialValue = (fieldInitialValues.get(target) ?? '').trim();
 
-      // Only capture if user typed substantial new text (>50 chars)
-      if (currentValue.length < 50) return;
+      // Only capture if user typed new content (minimum 3 chars for short answers, changed from initial)
+      if (currentValue.length < 3) return;
       if (currentValue === initialValue) return;
 
       // Get the question context from the field
       const question = getFieldQuestion(target);
-      if (!question || question.length < 5) return;
+      if (!question || question.length < 3) return;
 
-      // Skip basic fields that the rule engine already handles
-      if (isBasicField(target)) return;
+      // Skip password/sensitive fields
+      if (isSensitiveField(target)) return;
 
-      // Save to knowledge base
-      sendToBackground({
-        type: 'SAVE_KNOWLEDGE',
-        question,
-        answer: currentValue,
-        domain: location.hostname,
-        category: guessCategory(question),
-      }).catch(() => { /* ignore errors */ });
+      // Mark as prompted so we don't ask again for this element
+      promptedFields.add(target);
+
+      // Ask background for similar existing Q&A entries
+      triggerQASavePrompt(target, question, currentValue);
     });
+
+    // Also capture on form submission
+    document.addEventListener('submit', (e) => {
+      const form = e.target;
+      if (!(form instanceof HTMLFormElement)) return;
+
+      // Gather all filled fields from the form
+      const fields = form.querySelectorAll('input, textarea, select');
+      for (const field of fields) {
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) continue;
+        if (promptedFields.has(field)) continue;
+        if (isSensitiveField(field)) continue;
+
+        const value = field.value.trim();
+        if (value.length < 3) continue;
+
+        const question = getFieldQuestion(field);
+        if (!question || question.length < 3) continue;
+
+        const initialValue = (fieldInitialValues.get(field) ?? '').trim();
+        if (value === initialValue) continue;
+
+        promptedFields.add(field);
+        // Queue prompts (show one at a time after a brief delay)
+        queueFieldForSave(field, question, value);
+      }
+    }, true);
+
+    // Queue for batch processing form fields
+    const saveQueue: Array<{ field: Element; question: string; answer: string }> = [];
+    let processingQueue = false;
+
+    function queueFieldForSave(field: Element, question: string, answer: string): void {
+      saveQueue.push({ field, question, answer });
+      if (!processingQueue) {
+        processingQueue = true;
+        processNextInQueue();
+      }
+    }
+
+    function processNextInQueue(): void {
+      if (saveQueue.length === 0) {
+        processingQueue = false;
+        return;
+      }
+      const item = saveQueue.shift()!;
+      triggerQASavePrompt(item.field, item.question, item.answer);
+    }
+
+    async function triggerQASavePrompt(field: Element, question: string, answer: string): Promise<void> {
+      try {
+        // Find similar existing Q&A entries
+        const response = await sendToBackground({
+          type: 'FIND_SIMILAR_QA',
+          question,
+          answer,
+          domain: location.hostname,
+        });
+
+        if (response.type !== 'SIMILAR_QA_RESULT') return;
+
+        const similar = response.similar;
+
+        // If an exact match exists (score > 0.8) with same answer, skip silently
+        if (similar.length > 0 && similar[0]!.score > 0.8) {
+          const existingAnswer = similar[0]!.answer.trim().toLowerCase();
+          if (existingAnswer === answer.trim().toLowerCase()) {
+            processNextInQueue();
+            return;
+          }
+        }
+
+        // Don't show prompt if suggestion card or reply panel is visible
+        if (card.isVisible() || replyPanel.isVisible()) {
+          // Auto-save short answers without prompting
+          if (answer.length < 20 && similar.length === 0) {
+            await saveQA(question, answer);
+          }
+          processNextInQueue();
+          return;
+        }
+
+        // Show the QA save prompt to the user
+        qaPrompt.show(field, { question, answer, similar, domain: location.hostname }, {
+          onSave: () => {
+            saveQA(question, answer);
+            processNextInQueue();
+          },
+          onUpdate: (existingId: string) => {
+            updateQA(existingId, question, answer);
+            processNextInQueue();
+          },
+          onSkip: () => {
+            processNextInQueue();
+          },
+        });
+      } catch {
+        processNextInQueue();
+      }
+    }
+
+    async function saveQA(question: string, answer: string): Promise<void> {
+      try {
+        await sendToBackground({
+          type: 'SAVE_KNOWLEDGE',
+          question,
+          answer,
+          domain: location.hostname,
+          category: guessCategory(question),
+        });
+      } catch { /* ignore */ }
+    }
+
+    async function updateQA(existingId: string, question: string, answer: string): Promise<void> {
+      // Save as new entry (the old one remains; user can manage in options)
+      // This way we preserve history while having the latest answer
+      try {
+        await sendToBackground({
+          type: 'SAVE_KNOWLEDGE',
+          question,
+          answer,
+          domain: location.hostname,
+          category: guessCategory(question),
+        });
+      } catch { /* ignore */ }
+    }
 
     function getFieldQuestion(el: HTMLElement): string {
       // Try label element
@@ -443,13 +574,20 @@ export default defineContentScript({
 
       // Try placeholder
       const placeholder = el.getAttribute('placeholder');
-      if (placeholder?.trim() && placeholder.length > 10) return placeholder.trim();
+      if (placeholder?.trim() && placeholder.length > 5) return placeholder.trim();
+
+      // Try name attribute (humanize)
+      const name = el.getAttribute('name');
+      if (name && name.length > 2) {
+        const humanized = name.replace(/[_\-[\]]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+        if (humanized.length > 2) return humanized;
+      }
 
       // Try preceding label/heading
       const prev = el.previousElementSibling;
       if (prev && (prev.tagName === 'LABEL' || prev.tagName === 'P' || prev.tagName === 'SPAN')) {
         const text = prev.textContent?.trim();
-        if (text && text.length > 5) return text;
+        if (text && text.length > 3) return text;
       }
 
       // Try parent with label-like content
@@ -462,17 +600,16 @@ export default defineContentScript({
       return '';
     }
 
-    function isBasicField(el: HTMLElement): boolean {
-      const name = (el.getAttribute('name') ?? '').toLowerCase();
+    function isSensitiveField(el: HTMLElement): boolean {
       const type = (el.getAttribute('type') ?? '').toLowerCase();
+      const name = (el.getAttribute('name') ?? '').toLowerCase();
       const autocomplete = (el.getAttribute('autocomplete') ?? '').toLowerCase();
 
-      const basicPatterns = /^(email|phone|tel|name|first|last|address|city|state|zip|postal|country)$/i;
-      if (basicPatterns.test(name) || basicPatterns.test(type) || basicPatterns.test(autocomplete)) {
-        return true;
-      }
-      // Short inputs are likely basic fields
-      if (el instanceof HTMLInputElement && type !== 'text') return true;
+      // Never capture passwords, credit cards, or hidden fields
+      if (type === 'password' || type === 'hidden') return true;
+      if (/password|passwd|secret|token|ssn|social.?security/i.test(name)) return true;
+      if (/cc-|credit.?card|card.?number|cvv|cvc|expir/i.test(name)) return true;
+      if (/cc-|new-password|current-password/i.test(autocomplete)) return true;
       return false;
     }
 
@@ -486,6 +623,9 @@ export default defineContentScript({
       if (/education|degree|university|school/i.test(q)) return 'education';
       if (/skill|expertise|proficien/i.test(q)) return 'skills';
       if (/cover|letter|introduction/i.test(q)) return 'cover_letter';
+      if (/name|first|last/i.test(q)) return 'personal_info';
+      if (/email|phone|tel|address|city|zip/i.test(q)) return 'contact';
+      if (/company|employer|organization/i.test(q)) return 'professional';
       return 'general';
     }
   },

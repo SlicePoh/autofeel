@@ -1,1 +1,377 @@
 @import "tailwindcss";
+
+/* Skeuomorphic Design System — Options Page */
+
+body {
+  background: linear-gradient(180deg, #f0ebe0 0%, #e5ddd0 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Main container has a parchment/paper feel */
+.skeu-page {
+  background: linear-gradient(180deg, #fefcf8 0%, #f8f2e8 100%);
+  border: 1px solid #c4b89a;
+  border-radius: 12px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.1),
+    0 2px 8px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  padding: 32px;
+  max-width: 700px;
+  margin: 32px auto;
+}
+
+/* Page title */
+.skeu-page-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #2c1f0e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  letter-spacing: -0.5px;
+}
+
+.skeu-page-subtitle {
+  font-size: 13px;
+  color: #7a6b52;
+  margin-top: 4px;
+}
+
+/* Tabs — like leather notebook tabs */
+.skeu-tabs {
+  display: flex;
+  margin-top: 24px;
+  border-bottom: 2px solid #c4b89a;
+  gap: 2px;
+}
+
+.skeu-tab {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+  color: #7a6b52;
+  background: transparent;
+  transition: background 150ms, color 150ms;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.skeu-tab:hover {
+  color: #3d3425;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.skeu-tab-active {
+  color: #2c1f0e;
+  background: linear-gradient(180deg, #fefcf8, #f8f2e8);
+  border-color: #c4b89a;
+  border-bottom-color: #fefcf8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  margin-bottom: -2px;
+  padding-bottom: 10px;
+}
+
+/* Section headers — embossed look */
+.skeu-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #3d3425;
+  border-bottom: 1px solid #d4c9a8;
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+  margin-top: 28px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Input fields — inset/engraved look */
+.skeu-input {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #2c1f0e;
+  background: #fffef8;
+  border: 1px solid #c4b89a;
+  border-radius: 6px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06), inset 0 0 0 1px rgba(0, 0, 0, 0.02);
+  transition: border-color 150ms, box-shadow 150ms;
+  margin-top: 4px;
+}
+
+.skeu-input:focus {
+  outline: none;
+  border-color: #8b6914;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06), 0 0 0 3px rgba(139, 105, 20, 0.12);
+}
+
+.skeu-input::placeholder {
+  color: #b0a48a;
+}
+
+.skeu-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5a4d3a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* Buttons — raised 3D look */
+.skeu-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: linear-gradient(180deg, #8b6914, #6b4e00);
+  border: 1px solid #5a4200;
+  border-top-color: #a88514;
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+  transition: background 100ms;
+}
+
+.skeu-btn-primary:hover {
+  background: linear-gradient(180deg, #a07a18, #7a5a08);
+}
+
+.skeu-btn-primary:active {
+  background: linear-gradient(180deg, #6b4e00, #8b6914);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.skeu-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: linear-gradient(180deg, #f7f0e4, #e8dfc8);
+  border: 1px solid #c4b89a;
+  border-bottom-color: #a89a80;
+  color: #5a4d3a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: background 100ms;
+}
+
+.skeu-btn-secondary:hover {
+  background: linear-gradient(180deg, #fff8ec, #f0e8d8);
+  color: #2c1f0e;
+}
+
+.skeu-btn-secondary:active {
+  background: linear-gradient(180deg, #e0d8c4, #ede6d6);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.skeu-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: linear-gradient(180deg, #c44040, #9a2020);
+  border: 1px solid #7a1818;
+  border-top-color: #d86060;
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+
+.skeu-btn-danger:hover {
+  background: linear-gradient(180deg, #d85050, #a82828);
+}
+
+/* Toggle — physical switch */
+.skeu-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+
+.skeu-toggle-info {
+  flex: 1;
+}
+
+.skeu-toggle-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #3d3425;
+}
+
+.skeu-toggle-desc {
+  font-size: 11px;
+  color: #7a6b52;
+}
+
+.skeu-toggle-track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 200ms;
+  flex-shrink: 0;
+}
+
+.skeu-toggle-track-on {
+  background: linear-gradient(180deg, #7bab30, #5a8c18);
+  border: 1px solid #4a7c10;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+.skeu-toggle-track-off {
+  background: linear-gradient(180deg, #d4c9a8, #bfb394);
+  border: 1px solid #a89a80;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+.skeu-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff, #f0e8d8);
+  border: 1px solid #c4b89a;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  transition: transform 200ms;
+}
+
+.skeu-toggle-thumb-on {
+  transform: translateX(20px);
+}
+
+.skeu-toggle-thumb-off {
+  transform: translateX(2px);
+}
+
+/* Card containers — like index cards */
+.skeu-card {
+  background: #fffef8;
+  border: 1px solid #d4c9a8;
+  border-radius: 6px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.skeu-card-highlight {
+  border-left: 3px solid #8b6914;
+}
+
+/* Toast notification */
+.skeu-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: linear-gradient(180deg, #4a7c10, #3a6808);
+  border: 1px solid #2a5800;
+  border-top-color: #5a8c18;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: opacity 300ms;
+}
+
+/* Slider */
+.skeu-slider {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #c4b89a, #d4c9a8);
+  border: 1px solid #a89a80;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+  outline: none;
+  margin-top: 6px;
+}
+
+.skeu-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #f7f0e4, #e0d8c4);
+  border: 1px solid #a89a80;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+}
+
+.skeu-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #f7f0e4, #e0d8c4);
+  border: 1px solid #a89a80;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+}
+
+/* Upload zone — like a deposit slot */
+.skeu-upload-zone {
+  border: 2px dashed #c4b89a;
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 10px,
+    rgba(196, 184, 154, 0.03) 10px,
+    rgba(196, 184, 154, 0.03) 20px
+  );
+  transition: border-color 200ms;
+}
+
+.skeu-upload-zone:hover {
+  border-color: #8b6914;
+}
+
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
+  body {
+    background: linear-gradient(180deg, #1e1a12, #161210);
+    background-attachment: fixed;
+  }
+  .skeu-page {
+    background: linear-gradient(180deg, #302820, #261f18);
+    border-color: #5a4d3a;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+  .skeu-page-title { color: #f5eed8; text-shadow: none; }
+  .skeu-page-subtitle { color: #a89a80; }
+  .skeu-tabs { border-bottom-color: #5a4d3a; }
+  .skeu-tab { color: #a89a80; }
+  .skeu-tab:hover { color: #ede6d6; background: rgba(255, 255, 255, 0.05); }
+  .skeu-tab-active { color: #f5eed8; background: linear-gradient(180deg, #302820, #261f18); border-color: #5a4d3a; border-bottom-color: #302820; }
+  .skeu-section-title { color: #ede6d6; border-bottom-color: #5a4d3a; text-shadow: none; }
+  .skeu-input { background: #1e1a12; border-color: #5a4d3a; color: #f5eed8; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2); }
+  .skeu-input:focus { border-color: #d4a844; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2), 0 0 0 3px rgba(212, 168, 68, 0.15); }
+  .skeu-input::placeholder { color: #6b5d48; }
+  .skeu-label { color: #a89a80; text-shadow: none; }
+  .skeu-toggle-label { color: #ede6d6; }
+  .skeu-toggle-desc { color: #a89a80; }
+  .skeu-toggle-track-off { background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; }
+  .skeu-toggle-thumb { background: linear-gradient(180deg, #ede6d6, #d4c9a8); border-color: #a89a80; }
+  .skeu-card { background: #1e1a12; border-color: #5a4d3a; box-shadow: none; }
+  .skeu-card-highlight { border-left-color: #d4a844; }
+  .skeu-btn-secondary { background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; color: #ede6d6; }
+  .skeu-btn-secondary:hover { background: linear-gradient(180deg, #5a4d3a, #4a3e2e); }
+  .skeu-upload-zone { border-color: #5a4d3a; }
+  .skeu-upload-zone:hover { border-color: #d4a844; }
+}

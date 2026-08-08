@@ -1,6 +1,6 @@
 import { computePosition, flip, shift, offset, autoUpdate } from '@floating-ui/dom';
 
-// Styles for reply suggestions (inside Shadow DOM)
+// Styles for reply suggestions (inside Shadow DOM) — Skeuomorphic design
 
 const REPLY_STYLES = `
   :host {
@@ -15,36 +15,46 @@ const REPLY_STYLES = `
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 13px;
     line-height: 1.5;
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    background: linear-gradient(180deg, #fefdfb 0%, #f5f0e6 100%);
+    border: 1px solid #c4b89a;
+    border-top-color: #e0d8c4;
+    border-radius: 8px;
+    box-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.15),
+      0 2px 5px rgba(0, 0, 0, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
     max-width: 380px;
     min-width: 240px;
     padding: 12px;
     z-index: 2147483647;
     animation: af-fadein 150ms ease-out;
-    color: #1a202c;
+    color: #3d3425;
   }
   @media (prefers-reduced-motion: reduce) {
     .af-reply-panel { animation: none; }
   }
   @media (prefers-color-scheme: dark) {
     .af-reply-panel {
-      background: #1e293b;
-      border-color: #334155;
-      color: #e2e8f0;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      background: linear-gradient(180deg, #3a3228 0%, #2a2318 100%);
+      border-color: #5a4d3a;
+      border-top-color: #6b5d48;
+      color: #ede6d6;
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.4),
+        0 2px 5px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
-    .af-reply-card { background: #0f172a; border-color: #334155; }
-    .af-reply-card:hover { background: #1e293b; border-color: #475569; }
-    .af-reply-text { color: #f1f5f9; }
-    .af-reply-btn { color: #cbd5e1; border-color: #475569; }
-    .af-reply-btn:hover { background: #334155; }
-    .af-reply-header { color: #94a3b8; }
-    .af-reply-dismiss { color: #64748b; }
-    .af-reply-dismiss:hover { color: #94a3b8; }
-    .af-reply-loading .af-skel { background: #334155; }
+    .af-reply-card { background: #2a2318; border-color: #5a4d3a; }
+    .af-reply-card:hover { background: #3a3228; border-color: #8b6914; }
+    .af-reply-text { color: #f5eed8; }
+    .af-reply-btn { color: #a89a80; border-color: #5a4d3a; background: linear-gradient(180deg, #4a3e2e, #3a3228); }
+    .af-reply-btn:hover { background: linear-gradient(180deg, #5a4d3a, #4a3e2e); color: #f5eed8; }
+    .af-reply-header { color: #a89a80; }
+    .af-reply-dismiss { color: #6b5d48; }
+    .af-reply-dismiss:hover { color: #a89a80; }
+    .af-reply-loading .af-skel { background: #4a3e2e; }
+    .af-reply-btn-insert { background: linear-gradient(180deg, #d4a844, #b8901c); border-color: #8b6914; color: #fff; }
+    .af-reply-btn-insert:hover { background: linear-gradient(180deg, #e0b854, #c49c28); }
   }
   @keyframes af-fadein {
     from { opacity: 0; transform: translateY(-4px); }
@@ -56,38 +66,40 @@ const REPLY_STYLES = `
     justify-content: space-between;
     margin-bottom: 8px;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: #64748b;
+    color: #7a6b52;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
   }
   .af-reply-dismiss {
     font-size: 16px;
     background: none;
     border: none;
     cursor: pointer;
-    color: #94a3b8;
+    color: #a89a80;
     line-height: 1;
     padding: 2px 4px;
   }
-  .af-reply-dismiss:hover { color: #475569; }
+  .af-reply-dismiss:hover { color: #5a4d3a; }
   .af-reply-card {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: #fffef8;
+    border: 1px solid #d4c9a8;
     border-radius: 6px;
     padding: 8px 10px;
     margin-bottom: 6px;
     cursor: pointer;
-    transition: border-color 100ms, background 100ms;
+    transition: border-color 100ms, box-shadow 100ms;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
   }
   .af-reply-card:last-child { margin-bottom: 0; }
   .af-reply-card:hover {
-    border-color: #3b82f6;
-    background: #eff6ff;
+    border-color: #8b6914;
+    box-shadow: 0 2px 6px rgba(139, 105, 20, 0.12), inset 0 1px 2px rgba(0, 0, 0, 0.03);
   }
   .af-reply-text {
     font-size: 13px;
-    color: #1e293b;
+    color: #2c1f0e;
     margin-bottom: 6px;
     word-break: break-word;
   }
@@ -99,24 +111,43 @@ const REPLY_STYLES = `
     font-size: 11px;
     padding: 2px 8px;
     border-radius: 4px;
-    border: 1px solid #e2e8f0;
-    background: transparent;
+    border: 1px solid #c4b89a;
+    border-bottom-color: #a89a80;
+    background: linear-gradient(180deg, #f7f0e4, #e8dfc8);
     cursor: pointer;
     font-family: inherit;
-    color: #475569;
+    color: #5a4d3a;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5);
     transition: background 100ms;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
   }
-  .af-reply-btn:hover { background: #f1f5f9; }
+  .af-reply-btn:hover {
+    background: linear-gradient(180deg, #fff8ec, #f0e8d8);
+    color: #2c1f0e;
+  }
+  .af-reply-btn:active {
+    background: linear-gradient(180deg, #e0d8c4, #ede6d6);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
   .af-reply-btn-insert {
-    background: #3b82f6;
+    background: linear-gradient(180deg, #8b6914, #6b4e00);
+    border: 1px solid #5a4200;
+    border-top-color: #a88514;
     color: #fff;
-    border-color: #3b82f6;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
   }
-  .af-reply-btn-insert:hover { background: #2563eb; }
+  .af-reply-btn-insert:hover {
+    background: linear-gradient(180deg, #a07a18, #7a5a08);
+  }
+  .af-reply-btn-insert:active {
+    background: linear-gradient(180deg, #6b4e00, #8b6914);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+  }
   .af-copied {
     font-size: 11px;
-    color: #10b981;
-    font-weight: 500;
+    color: #6b8e23;
+    font-weight: 600;
   }
   .af-reply-loading {
     display: flex;
@@ -126,8 +157,9 @@ const REPLY_STYLES = `
   }
   .af-skel {
     height: 36px;
-    border-radius: 6px;
-    background: #e2e8f0;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #ede6d6, #e0d8c4);
+    border: 1px solid #d4c9a8;
     animation: af-pulse 1.2s ease-in-out infinite;
   }
   @keyframes af-pulse {

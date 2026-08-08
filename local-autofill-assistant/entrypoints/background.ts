@@ -2,7 +2,7 @@ import { onBackgroundMessage } from '../src/messaging/handlers';
 import type { BackgroundToContentMessage } from '../src/messaging/types';
 import { matchFieldToProfile } from '../src/autofill/ruleEngine';
 import { classifyAndMatch } from '../src/autofill/fieldClassifier';
-import { getDefaultProfile, logAcceptedSuggestion, searchKnowledge, saveKnowledgeEntry, incrementKnowledgeUsage } from '../src/storage/indexedDb';
+import { getDefaultProfile, logAcceptedSuggestion, searchKnowledge, saveKnowledgeEntry, incrementKnowledgeUsage, findSimilarQA, getKnowledgeEntry } from '../src/storage/indexedDb';
 import { getSettings } from '../src/storage/settingsStore';
 import { generateReplies, generateCompletion } from '../src/ai/modelManager';
 import { sanitizeModelOutput } from '../src/ai/prompts';
@@ -126,6 +126,19 @@ export default defineBackground(() => {
         };
         await saveKnowledgeEntry(entry);
         return { type: 'SUGGESTION_RESULT', suggestion: null, source: 'rule', confidence: 0 };
+      }
+
+      case 'FIND_SIMILAR_QA': {
+        const matches = await findSimilarQA(message.question, message.answer);
+        return {
+          type: 'SIMILAR_QA_RESULT',
+          similar: matches.map((m) => ({
+            id: m.entry.id,
+            question: m.entry.question,
+            answer: m.entry.answer,
+            score: m.score,
+          })),
+        };
       }
 
       case 'GET_REPLY_SUGGESTIONS': {

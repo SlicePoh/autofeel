@@ -104,6 +104,13 @@ export const SaveKnowledgeMessageSchema = z.object({
   category: z.string(),
 });
 
+export const FindSimilarQAMessageSchema = z.object({
+  type: z.literal('FIND_SIMILAR_QA'),
+  question: z.string(),
+  answer: z.string(),
+  domain: z.string(),
+});
+
 export const ContentToBackgroundMessageSchema = z.discriminatedUnion('type', [
   DetectFieldMessageSchema,
   GetSuggestionMessageSchema,
@@ -111,6 +118,7 @@ export const ContentToBackgroundMessageSchema = z.discriminatedUnion('type', [
   GetCursorCompletionMessageSchema,
   AcceptSuggestionMessageSchema,
   SaveKnowledgeMessageSchema,
+  FindSimilarQAMessageSchema,
 ]);
 
 export type ContentToBackgroundMessage = z.infer<typeof ContentToBackgroundMessageSchema>;
@@ -140,6 +148,20 @@ export const CompletionResultSchema = z.object({
   completion: z.string(),
 });
 
+export const SimilarQAEntrySchema = z.object({
+  id: z.string(),
+  question: z.string(),
+  answer: z.string(),
+  score: z.number(),
+});
+
+export type SimilarQAEntry = z.infer<typeof SimilarQAEntrySchema>;
+
+export const SimilarQAResultSchema = z.object({
+  type: z.literal('SIMILAR_QA_RESULT'),
+  similar: z.array(SimilarQAEntrySchema),
+});
+
 export const ErrorResultSchema = z.object({
   type: z.literal('ERROR'),
   message: z.string(),
@@ -149,6 +171,7 @@ export const BackgroundToContentMessageSchema = z.discriminatedUnion('type', [
   SuggestionResultSchema,
   ReplyResultSchema,
   CompletionResultSchema,
+  SimilarQAResultSchema,
   ErrorResultSchema,
 ]);
 
