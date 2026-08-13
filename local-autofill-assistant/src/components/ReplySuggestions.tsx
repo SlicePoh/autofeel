@@ -47,11 +47,11 @@ const REPLY_STYLES = `
     .af-reply-card { background: #2a2318; border-color: #5a4d3a; }
     .af-reply-card:hover { background: #3a3228; border-color: #8b6914; }
     .af-reply-text { color: #f5eed8; }
-    .af-reply-btn { color: #a89a80; border-color: #5a4d3a; background: linear-gradient(180deg, #4a3e2e, #3a3228); }
+    .af-reply-btn { color: #c9b896; border-color: #5a4d3a; background: linear-gradient(180deg, #4a3e2e, #3a3228); }
     .af-reply-btn:hover { background: linear-gradient(180deg, #5a4d3a, #4a3e2e); color: #f5eed8; }
-    .af-reply-header { color: #a89a80; }
-    .af-reply-dismiss { color: #6b5d48; }
-    .af-reply-dismiss:hover { color: #a89a80; }
+    .af-reply-header { color: #c9b896; }
+    .af-reply-dismiss { color: #8a7d66; }
+    .af-reply-dismiss:hover { color: #c9b896; }
     .af-reply-loading .af-skel { background: #4a3e2e; }
     .af-reply-btn-insert { background: linear-gradient(180deg, #d4a844, #b8901c); border-color: #8b6914; color: #fff; }
     .af-reply-btn-insert:hover { background: linear-gradient(180deg, #e0b854, #c49c28); }
@@ -77,7 +77,7 @@ const REPLY_STYLES = `
     background: none;
     border: none;
     cursor: pointer;
-    color: #a89a80;
+    color: #8a7d66;
     line-height: 1;
     padding: 2px 4px;
   }

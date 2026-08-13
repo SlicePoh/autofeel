@@ -169,13 +169,13 @@ body {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
   .skeu-title { color: #f5eed8; text-shadow: none; }
-  .skeu-domain { color: #a89a80; }
+  .skeu-domain { color: #c9b896; }
   .skeu-toggle-label { color: #ede6d6; text-shadow: none; }
   .skeu-divider { background: linear-gradient(90deg, transparent, #5a4d3a, transparent); }
   .skeu-link { color: #d4a844; }
   .skeu-link:hover { color: #e0b854; }
   .skeu-badge-active { background: linear-gradient(180deg, #4a7c10, #3a6808); border-color: #5a8c18; color: #d4f0a0; }
-  .skeu-badge-off { background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; color: #a89a80; }
+  .skeu-badge-off { background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; color: #c9b896; }
   .skeu-toggle-track-off { background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; }
   .skeu-toggle-thumb { background: linear-gradient(180deg, #ede6d6, #d4c9a8); border-color: #a89a80; }
   .skeu-btn-block { background: linear-gradient(180deg, #4a3228, #3a2820); border-color: #5a4d3a; color: #e08080; }

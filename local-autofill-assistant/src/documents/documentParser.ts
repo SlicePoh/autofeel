@@ -116,13 +116,12 @@ async function extractPdfText(file: File): Promise<string> {
   // Dynamic import to avoid bundling into content script
   const pdfjsLib = await import('pdfjs-dist');
 
-  // Configure worker — resolve the bundled worker URL via Vite's `?url` suffix,
-  // which reliably emits the asset for the WXT/Vite build (bare-specifier
-  // `new URL(..., import.meta.url)` is not consistently resolved by Vite).
-  const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
-  pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+  // Disable the separate worker thread — parse inline instead.
+  // This avoids Vite/WXT worker-URL resolution issues and is fine for the
+  // options-page context where PDF uploads happen.
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '';
 
-  const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+  const pdf = await pdfjsLib.getDocument({ data: buffer, useWorkerFetch: false }).promise;
   const pages: string[] = [];
 
   for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {

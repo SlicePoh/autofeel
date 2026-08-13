@@ -205,14 +205,20 @@ export async function searchKnowledge(queryText: string): Promise<KnowledgeEntry
   const all = await getAllKnowledgeEntries();
   if (!queryText.trim()) return all;
 
-  const queryWords = queryText.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  const queryWords = queryText.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+  if (queryWords.length === 0) return [];
 
   // Score each entry by keyword/question overlap
   const scored = all.map((entry) => {
-    const entryText = `${entry.question} ${entry.keywords.join(' ')} ${entry.category}`.toLowerCase();
+    const questionLower = entry.question.toLowerCase();
+    const keywordsLower = entry.keywords.join(' ').toLowerCase();
+    const categoryLower = entry.category.toLowerCase();
     let score = 0;
     for (const word of queryWords) {
-      if (entryText.includes(word)) score++;
+      // Question match weighted higher — it's the label the user originally saw
+      if (questionLower.includes(word)) score += 2;
+      else if (keywordsLower.includes(word)) score += 1;
+      else if (categoryLower.includes(word)) score += 0.5;
     }
     // Boost by usage count
     score += entry.usageCount * 0.1;

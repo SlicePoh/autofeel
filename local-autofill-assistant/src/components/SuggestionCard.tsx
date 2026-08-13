@@ -100,9 +100,9 @@ const CARD_STYLES = `
         inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     .af-value { color: #f5eed8; }
-    .af-meta { color: #a89a80; }
-    .af-source { color: #a89a80; background: #4a3e2e; border-color: #6b5d48; }
-    .af-action { color: #a89a80; background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; }
+    .af-meta { color: #c9b896; }
+    .af-source { color: #c9b896; background: #4a3e2e; border-color: #6b5d48; }
+    .af-action { color: #c9b896; background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; }
     .af-action:hover { color: #f5eed8; background: linear-gradient(180deg, #5a4d3a, #4a3e2e); }
     .af-action-accept { color: #f5c542; border-color: #8b6914; }
     .af-action-accept:hover { color: #ffe066; background: linear-gradient(180deg, #5a4818, #4a3e2e); }
@@ -112,7 +112,7 @@ const CARD_STYLES = `
       border-color: #8b6914;
       color: #f5eed8;
     }
-    .af-edit-hint { color: #a89a80; }
+    .af-edit-hint { color: #c9b896; }
   }
   @keyframes af-fadein {
     from { opacity: 0; transform: translateY(-3px); }

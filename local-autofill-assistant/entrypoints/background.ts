@@ -53,16 +53,34 @@ export default defineBackground(() => {
         }
 
         // Step 2: Check knowledge base for similar questions
+        // Use the label as the primary search signal — it's the closest to a "question"
+        // that the user would have answered before. Supplement with other metadata.
+        const labelText = message.fieldMeta.label || message.fieldMeta.ariaLabel || '';
         const fieldContext = [
-          message.fieldMeta.label,
+          labelText,
           message.fieldMeta.name,
           message.fieldMeta.placeholder,
           message.fieldMeta.nearestHeading,
-          message.fieldMeta.ariaLabel,
         ].filter(Boolean).join(' ');
 
-        if (fieldContext.trim().length > 3) {
+        if (fieldContext.trim().length > 2) {
           const knowledgeMatches = await searchKnowledge(fieldContext);
+
+          // If we have a clear label, also search specifically by label for better precision
+          if (labelText.length > 3 && knowledgeMatches.length === 0) {
+            const labelMatches = await searchKnowledge(labelText);
+            if (labelMatches.length > 0) {
+              const best = labelMatches[0]!;
+              await incrementKnowledgeUsage(best.id);
+              return {
+                type: 'SUGGESTION_RESULT',
+                suggestion: best.answer,
+                source: 'knowledge',
+                confidence: 0.75,
+              };
+            }
+          }
+
           if (knowledgeMatches.length > 0) {
             const best = knowledgeMatches[0]!;
             await incrementKnowledgeUsage(best.id);

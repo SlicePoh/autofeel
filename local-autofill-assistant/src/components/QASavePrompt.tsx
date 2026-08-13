@@ -50,15 +50,15 @@ const PROMPT_STYLES = `
         inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     .qa-header { color: #d4a844; }
-    .qa-question { color: #a89a80; }
+    .qa-question { color: #c9b896; }
     .qa-answer { color: #f5eed8; background: #2a2318; border-color: #5a4d3a; }
-    .qa-similar-title { color: #a89a80; }
+    .qa-similar-title { color: #c9b896; }
     .qa-similar-item { background: #2a2318; border-color: #5a4d3a; }
-    .qa-similar-q { color: #a89a80; }
+    .qa-similar-q { color: #c9b896; }
     .qa-similar-a { color: #d4c9b0; }
     .qa-btn-save { background: linear-gradient(180deg, #d4a844, #b8901c); border-color: #8b6914; }
     .qa-btn-save:hover { background: linear-gradient(180deg, #e0b854, #c49c28); }
-    .qa-btn-skip { color: #a89a80; background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; }
+    .qa-btn-skip { color: #c9b896; background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; }
     .qa-btn-skip:hover { color: #f5eed8; background: linear-gradient(180deg, #5a4d3a, #4a3e2e); }
     .qa-badge { background: #4a3e2e; color: #d4a844; border-color: #6b5d48; }
   }

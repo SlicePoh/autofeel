@@ -354,18 +354,18 @@ body {
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.03);
   }
   .skeu-page-title { color: #f5eed8; text-shadow: none; }
-  .skeu-page-subtitle { color: #a89a80; }
+  .skeu-page-subtitle { color: #c9b896; }
   .skeu-tabs { border-bottom-color: #5a4d3a; }
-  .skeu-tab { color: #a89a80; }
+  .skeu-tab { color: #c9b896; }
   .skeu-tab:hover { color: #ede6d6; background: rgba(255, 255, 255, 0.05); }
   .skeu-tab-active { color: #f5eed8; background: linear-gradient(180deg, #302820, #261f18); border-color: #5a4d3a; border-bottom-color: #302820; }
   .skeu-section-title { color: #ede6d6; border-bottom-color: #5a4d3a; text-shadow: none; }
   .skeu-input { background: #1e1a12; border-color: #5a4d3a; color: #f5eed8; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2); }
   .skeu-input:focus { border-color: #d4a844; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2), 0 0 0 3px rgba(212, 168, 68, 0.15); }
-  .skeu-input::placeholder { color: #6b5d48; }
-  .skeu-label { color: #a89a80; text-shadow: none; }
+  .skeu-input::placeholder { color: #8a7d66; }
+  .skeu-label { color: #c9b896; text-shadow: none; }
   .skeu-toggle-label { color: #ede6d6; }
-  .skeu-toggle-desc { color: #a89a80; }
+  .skeu-toggle-desc { color: #c9b896; }
   .skeu-toggle-track-off { background: linear-gradient(180deg, #4a3e2e, #3a3228); border-color: #5a4d3a; }
   .skeu-toggle-thumb { background: linear-gradient(180deg, #ede6d6, #d4c9a8); border-color: #a89a80; }
   .skeu-card { background: #1e1a12; border-color: #5a4d3a; box-shadow: none; }

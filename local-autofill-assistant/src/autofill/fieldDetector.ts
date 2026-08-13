@@ -83,27 +83,49 @@ function resolveLabel(el: Element): string {
 
 function nearestPrecedingText(el: Element): string {
   try {
-    const parent = el.parentElement;
-    if (!parent) return '';
+    let current: Element | null = el;
 
-    const children = Array.from(parent.childNodes);
-    const elIndex = children.indexOf(el as ChildNode);
+    // Walk up to 5 ancestor levels looking for label-like text
+    for (let depth = 0; depth < 5 && current; depth++) {
+      const parent: Element | null = current.parentElement;
+      if (!parent) break;
 
-    // Walk backwards from element
-    for (let i = elIndex - 1; i >= 0; i--) {
-      const node = children[i];
-      if (!node) continue;
-      if (node.nodeType === Node.TEXT_NODE) {
-        const text = normalize(node.textContent ?? '');
-        if (text) return text;
-      }
-      if (node instanceof HTMLElement) {
-        const tag = node.tagName;
-        if (tag === 'SPAN' || tag === 'DIV' || tag === 'P' || tag === 'STRONG' || tag === 'EM') {
+      // Check parent's data-label / title attributes (common in custom widgets)
+      const dataLabel = parent.getAttribute('data-label') ?? parent.getAttribute('data-automation-label') ?? '';
+      if (dataLabel.trim()) return normalize(dataLabel);
+      const title = parent.getAttribute('title');
+      if (title && title.trim().length > 1 && title.trim().length < 80) return normalize(title);
+
+      const children: ChildNode[] = Array.from(parent.childNodes);
+      const childIndex = children.indexOf(current as ChildNode);
+
+      // Walk backwards through siblings at this level
+      for (let i = childIndex - 1; i >= 0; i--) {
+        const node = children[i];
+        if (!node) continue;
+        if (node.nodeType === Node.TEXT_NODE) {
           const text = normalize(node.textContent ?? '');
-          if (text) return text;
+          if (text && text.length > 1) return text;
+        }
+        if (node instanceof HTMLElement) {
+          // Check the element's own label-like attributes first
+          const nodeDataLabel = node.getAttribute('data-label') ?? '';
+          if (nodeDataLabel.trim()) return normalize(nodeDataLabel);
+
+          const tag = node.tagName;
+          if (tag === 'SPAN' || tag === 'DIV' || tag === 'P' || tag === 'STRONG' || tag === 'EM' || tag === 'LABEL' || tag === 'B') {
+            const text = normalize(node.textContent ?? '');
+            // Only use short text — long blocks are unlikely to be labels
+            if (text && text.length > 1 && text.length < 120) return text;
+          }
         }
       }
+
+      // Move up to try the next ancestor level
+      current = parent;
+
+      // Stop if we hit a form boundary
+      if (parent.tagName === 'FORM') break;
     }
   } catch {
     // DOM may change mid-read
