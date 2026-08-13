@@ -98,6 +98,7 @@ export const AcceptSuggestionMessageSchema = z.object({
 
 export const SaveKnowledgeMessageSchema = z.object({
   type: z.literal('SAVE_KNOWLEDGE'),
+  id: z.string().optional(),
   question: z.string(),
   answer: z.string(),
   domain: z.string(),

@@ -42,6 +42,12 @@ const SLOT_LABELS: Record<string, string> = {
   knowledge: 'Learned Answer',
 };
 
+const SOURCE_LABELS: Record<string, string> = {
+  ai: 'AI',
+  knowledge: 'Learned',
+  rule: 'Rule',
+};
+
 
 // Styles (injected into Shadow DOM)
 
@@ -308,7 +314,7 @@ export class SuggestionCardManager {
     this.card.setAttribute('role', 'tooltip');
     this.card.setAttribute('aria-label', `AutoFeel suggestion: ${data.suggestion}`);
 
-    const sourceLabel = data.source === 'ai' ? 'AI' : data.source === 'knowledge' ? 'Learned' : 'Rule';
+    const sourceLabel = SOURCE_LABELS[data.source] ?? 'Rule';
     const truncated =
       data.suggestion.length > 80
         ? data.suggestion.slice(0, 77) + '\u2026'
@@ -363,7 +369,7 @@ export class SuggestionCardManager {
       this.cleanupAutoUpdate = null;
     }
     if (this.card && this.shadow) {
-      this.shadow.removeChild(this.card);
+      this.card.remove();
       this.card = null;
     }
     this.callbacks = null;
@@ -458,7 +464,7 @@ export class SuggestionCardManager {
     this.cleanupAutoUpdate = autoUpdate(anchor, card, update);
   }
 
-  private handleKeyDown = (e: KeyboardEvent): void => {
+  private readonly handleKeyDown = (e: KeyboardEvent): void => {
     if (!this.isVisible()) return;
 
     if (e.key === 'Tab' && !e.shiftKey && !this.editing) {
@@ -472,7 +478,7 @@ export class SuggestionCardManager {
     }
   };
 
-  private handleOutsideClick = (e: MouseEvent): void => {
+  private readonly handleOutsideClick = (e: MouseEvent): void => {
     if (!this.isVisible() || !this.card) return;
 
     // Check if click is inside the shadow DOM card
@@ -485,9 +491,7 @@ export class SuggestionCardManager {
 
   destroy(): void {
     this.hide();
-    if (this.host && this.host.parentNode) {
-      this.host.parentNode.removeChild(this.host);
-    }
+    this.host?.remove();
     this.host = null;
     this.shadow = null;
   }

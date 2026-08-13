@@ -1,6 +1,6 @@
 # AutoFeel — Build Progress
 
-> Last updated: 2026-07-25 (session 4 — runtime usage + manual testing guidance)
+> Last updated: 2026-08-08 (session 6 — Q&A learning feature + skeuomorphic UI redesign)
 
 ## Completed Features (Phase 1–3)
 
@@ -187,3 +187,93 @@ All 14 features are implemented. Potential future work:
 - E2E tests with Playwright (requires browser extension testing setup)
 - Performance optimization (reduce bundle size, lazy-load AI models)
 - Publish to Chrome Web Store
+
+---
+
+## Session 5 — Bug Fixes & Feature Expansion (2026-08-07)
+
+**Branch:** `suggestion-bug`
+
+### Bug Fixes (3 critical issues from manual testing)
+
+1. **Empty suggestion card** — `slot` field was never passed in the response, and no runtime validation existed. Fixed by adding `slot` to `SuggestionResultSchema`, passing through background→autofillEngine→card, adding empty-value guards in content.ts and SuggestionCard.
+2. **Poor card styling/positioning** — Rewrote entire SuggestionCard CSS, improved Floating UI config with `offset(6)`, `flip({ fallbackPlacements })`, `shift({ padding: 8 })`.
+3. **PDF upload showing garbage** — Naive regex PDF parser was extracting binary stream content. Created proper `src/documents/documentParser.ts` using `pdfjs-dist` getTextContent() API + `mammoth` for DOCX, with quality validation (`validateExtractionQuality()`).
+
+### Profile & Storage Expansion
+
+- Extended `UserProfile` from 18 to 34+ fields (education, certifications, custom fields)
+- Added `KnowledgeEntry` and `StoredDocument` schemas to profileStore.ts
+- IndexedDB upgraded to v2 with `knowledgeBase` and `documents` stores
+- Added knowledge base CRUD + word-overlap search in indexedDb.ts
+- Background.ts now has a 3-tier suggestion pipeline: Rule Engine → Knowledge Base → AI Classification
+
+### New Test Coverage
+
+- `src/documents/documentParser.test.ts` — 17 tests for document parsing and quality validation
+- `src/autofill/fieldDetector.test.ts` — expanded to 16 tests
+- `src/autofill/ruleEngine.test.ts` — expanded to 28 tests covering new profile fields
+- Total: **100 tests passing**, TypeScript compiles clean
+
+---
+
+## Session 6 — Q&A Learning Feature & Skeuomorphic UI (2026-08-08)
+
+**Branch:** `suggestion-bug`
+
+### Q&A Learning with User Choice
+
+New feature: when a user fills a form field, the extension offers to save the question+answer to the knowledge base, showing similar existing entries so the user can make an informed choice.
+
+**New message types:**
+- `FIND_SIMILAR_QA` — content script asks background for similar existing Q&A entries
+- `SIMILAR_QA_RESULT` — background returns scored similar entries
+
+**New files:**
+- `src/components/QASavePrompt.tsx` — Floating Shadow DOM card that asks "Remember this?", shows the captured Q&A, displays up to 3 similar existing entries, with Save/Update/Skip buttons. Auto-dismisses after 8s.
+
+**Changes to existing files:**
+- `src/storage/indexedDb.ts` — Added `findSimilarQA(question, answer)` with normalized scoring (question-keyword overlap weighted 2x, answer-word overlap, exact-match bonus)
+- `src/messaging/types.ts` — Added `FindSimilarQAMessageSchema`, `SimilarQAResultSchema`, `SimilarQAEntrySchema`
+- `entrypoints/background.ts` — Added `FIND_SIMILAR_QA` handler calling `findSimilarQA()`
+- `entrypoints/content.ts` — Complete rewrite of Q&A learning section:
+  - Captures any field with ≥3 chars of new input (down from 50)
+  - Hooks into form `submit` events to capture all filled fields
+  - Skips sensitive fields (passwords, credit cards, SSN, tokens)
+  - Shows QASavePrompt with similar matches for user to confirm
+  - Queues prompts one-at-a-time for batch form captures
+  - Auto-saves silently if identical Q&A already exists
+  - Improved `getFieldQuestion()` now also humanizes `name` attribute
+
+### Skeuomorphic UI Redesign (Full Extension)
+
+Applied a consistent skeuomorphic design language across every UI surface:
+
+**Design characteristics:**
+- Warm parchment gradients (`#fefdfb → #f5f0e6`) replacing flat whites
+- Embossed text with `text-shadow: 0 1px 0 white` on labels
+- Raised 3D buttons with dual-tone gradients, lighter `border-top`, inner highlights
+- Inset input fields with `inset box-shadow` for engraved feel
+- Physical toggle switches with gradient tracks and depth-shadow thumbs
+- Amber/gold accent color (`#8b6914`) replacing blue (#3b82f6)
+- Warm tan borders (`#c4b89a`) and dark wood text (`#2c1f0e`)
+- Full dark mode support with rich leather tones (`#3a3228`, `#2a2318`)
+
+**Files restyled:**
+| File | What changed |
+|------|-------------|
+| `src/components/SuggestionCard.tsx` | All CSS rewritten — parchment card, gold accept button, embossed labels |
+| `src/components/QASavePrompt.tsx` | Born with skeuomorphic style — matching card design |
+| `src/components/ReplySuggestions.tsx` | All CSS rewritten — warm cards, leather dark mode |
+| `entrypoints/popup/App.tsx` | Replaced Tailwind utility classes with custom skeu-* classes |
+| `entrypoints/popup/style.css` | Added full skeuomorphic design system (toggles, buttons, badges) |
+| `entrypoints/options/App.tsx` | Updated shared components (Field, Section, Toggle, Toast) + all buttons |
+| `entrypoints/options/style.css` | Added comprehensive skeuomorphic CSS (page, tabs, inputs, cards, sliders, upload zones) |
+| `entrypoints/content.ts` | Reply button restyled with gradient + gold accent |
+
+### Test Status
+
+- **100/100 tests passing**
+- TypeScript compiles with zero errors
+- All existing functionality preserved
+

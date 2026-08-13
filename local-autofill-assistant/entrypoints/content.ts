@@ -41,7 +41,7 @@ export default defineContentScript({
         const data = await requestSuggestion(fieldMeta);
 
         // Runtime validation: never show empty cards
-        if (!data || !data.suggestion || data.suggestion.trim().length === 0) {
+        if (!data?.suggestion || data.suggestion.trim().length === 0) {
           if (import.meta.env.DEV && data) {
             console.warn('[AutoFeel][Suggestion] Empty suggestion value, not showing card', {
               slot: data.slot,
@@ -546,11 +546,10 @@ export default defineContentScript({
     }
 
     async function updateQA(existingId: string, question: string, answer: string): Promise<void> {
-      // Save as new entry (the old one remains; user can manage in options)
-      // This way we preserve history while having the latest answer
       try {
         await sendToBackground({
           type: 'SAVE_KNOWLEDGE',
+          id: existingId,
           question,
           answer,
           domain: location.hostname,

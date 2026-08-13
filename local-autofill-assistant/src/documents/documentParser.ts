@@ -116,11 +116,11 @@ async function extractPdfText(file: File): Promise<string> {
   // Dynamic import to avoid bundling into content script
   const pdfjsLib = await import('pdfjs-dist');
 
-  // Configure worker — use bundled worker
-  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-    'pdfjs-dist/build/pdf.worker.min.mjs',
-    import.meta.url,
-  ).toString();
+  // Configure worker — resolve the bundled worker URL via Vite's `?url` suffix,
+  // which reliably emits the asset for the WXT/Vite build (bare-specifier
+  // `new URL(..., import.meta.url)` is not consistently resolved by Vite).
+  const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+  pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
   const pages: string[] = [];
@@ -166,8 +166,8 @@ export function normalizeExtractedText(text: string): string {
       // Remove null bytes and control characters (keep newlines, tabs)
       .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
       // Normalize line endings
-      .replace(/\r\n/g, '\n')
-      .replace(/\r/g, '\n')
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n')
       // Collapse excessive spaces (keep single spaces)
       .replace(/[^\S\n]+/g, ' ')
       // Collapse 3+ consecutive blank lines into 2
@@ -184,6 +184,23 @@ export function normalizeExtractedText(text: string): string {
 // ---------------------------------------------------------------------------
 // Quality validation
 // ---------------------------------------------------------------------------
+
+// Count runs of 3+ consecutive purely-numeric tokens (PDF-garbage heuristic).
+// Uses token iteration to avoid super-linear regex backtracking.
+function countNumericRuns(text: string): number {
+  const isNumericToken = (t: string): boolean => /^\d+(\.\d+)?$/.test(t);
+  let runs = 0;
+  let consecutive = 0;
+  for (const token of text.split(/\s+/)) {
+    if (isNumericToken(token)) {
+      consecutive++;
+      if (consecutive % 3 === 0) runs++;
+    } else {
+      consecutive = 0;
+    }
+  }
+  return runs;
+}
 
 export function validateExtractionQuality(
   text: string,
@@ -210,9 +227,8 @@ export function validateExtractionQuality(
     return 'low-quality';
   }
 
-  // Check for excessive numeric/operator sequences (PDF garbage indicator)
-  const numericRuns = text.match(/[\d.]+\s+[\d.]+\s+[\d.]+/g) || [];
-  if (numericRuns.length > words.length * 0.3) return 'low-quality';
+  // Check for excessive numeric/operator sequences (PDF garbage indicator).
+  if (countNumericRuns(text) > words.length * 0.3) return 'low-quality';
 
   // Ratio of unique words (very low = repetitive garbage)
   const uniqueWords = new Set(words.map((w) => w.toLowerCase()));

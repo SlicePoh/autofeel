@@ -113,6 +113,25 @@ export default defineBackground(() => {
 
       case 'SAVE_KNOWLEDGE': {
         const keywords = extractKeywords(message.question);
+
+        // Update an existing entry in place when an id is provided
+        if (message.id) {
+          const existing = await getKnowledgeEntry(message.id);
+          if (existing) {
+            await saveKnowledgeEntry({
+              ...existing,
+              question: message.question,
+              answer: message.answer,
+              keywords,
+              domain: message.domain,
+              category: message.category,
+              updatedAt: Date.now(),
+            });
+            return { type: 'SUGGESTION_RESULT', suggestion: null, source: 'rule', confidence: 0 };
+          }
+          // Fall through to create if the id no longer exists
+        }
+
         const entry: KnowledgeEntry = {
           id: crypto.randomUUID(),
           question: message.question,
