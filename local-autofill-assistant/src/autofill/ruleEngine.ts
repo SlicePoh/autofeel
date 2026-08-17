@@ -122,31 +122,25 @@ export function matchFieldToProfile(
   // Priority 3: name / id keywords (confidence 0.80)
   for (const source of [fieldMeta.name, fieldMeta.id]) {
     if (!source) continue;
-    for (const rule of KEYWORD_RULES) {
-      if (rule.patterns.test(source)) {
-        candidates.push(makeMatch(rule.slot, profile, 0.80, `name/id="${source}"`));
-        break; // one match per source string
-      }
+    const slot = matchKeyword(source);
+    if (slot) {
+      candidates.push(makeMatch(slot, profile, 0.80, `name/id="${source}"`));
     }
   }
 
   // Priority 4: label text keywords (confidence 0.70)
   if (fieldMeta.label) {
-    for (const rule of KEYWORD_RULES) {
-      if (rule.patterns.test(fieldMeta.label)) {
-        candidates.push(makeMatch(rule.slot, profile, 0.70, `label="${fieldMeta.label}"`));
-        break;
-      }
+    const slot = matchKeyword(fieldMeta.label);
+    if (slot) {
+      candidates.push(makeMatch(slot, profile, 0.70, `label="${fieldMeta.label}"`));
     }
   }
 
   // Priority 5: placeholder keywords (confidence 0.60)
   if (fieldMeta.placeholder) {
-    for (const rule of KEYWORD_RULES) {
-      if (rule.patterns.test(fieldMeta.placeholder)) {
-        candidates.push(makeMatch(rule.slot, profile, 0.60, `placeholder="${fieldMeta.placeholder}"`));
-        break;
-      }
+    const slot = matchKeyword(fieldMeta.placeholder);
+    if (slot) {
+      candidates.push(makeMatch(slot, profile, 0.60, `placeholder="${fieldMeta.placeholder}"`));
     }
   }
 
@@ -165,6 +159,35 @@ export function matchFieldToProfile(
 
 // Helpers
 
+
+// Normalize a field identifier so word-boundary keyword rules match reliably.
+// Splits camelCase ("emailAddress" -> "email Address") and converts common
+// separators ("user_email", "first-name", "job.title") into spaces. Without
+// this, `\b`-anchored patterns miss concatenated names, causing inconsistent
+// suggestions on real-world forms.
+function normalizeCandidate(text: string): string {
+  return text
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_\-.]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Find the first keyword rule that matches a raw field identifier. Tests both
+// the space-separated form ("email address" — catches concatenations like
+// "emailAddress" where `\b` would otherwise fail) and the collapsed form
+// ("emailaddress"/"firstname" — catches compound patterns like `first[-_]?name`
+// that expect no separator). Returns the matched slot or null.
+function matchKeyword(source: string): ProfileSlot | null {
+  const normalized = normalizeCandidate(source);
+  const collapsed = normalized.replace(/\s+/g, '');
+  for (const rule of KEYWORD_RULES) {
+    if (rule.patterns.test(normalized) || rule.patterns.test(collapsed)) {
+      return rule.slot;
+    }
+  }
+  return null;
+}
 
 function makeMatch(
   slot: ProfileSlot,

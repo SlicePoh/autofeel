@@ -874,10 +874,21 @@ function DocumentsTab() {
       };
 
       await saveDocument(doc);
+
+      // For resumes, extract structured info and fill empty profile fields + seed Q&A.
+      let importSummary = '';
+      if (type === 'resume' && parsed.extractedText) {
+        importSummary = await importResumeData(parsed.extractedText);
+      }
+
       await load();
-      flash(parsed.extractionStatus === 'low-quality'
-        ? 'Uploaded (extraction may be incomplete)'
-        : 'Document uploaded successfully');
+      if (importSummary) {
+        flash(importSummary);
+      } else {
+        flash(parsed.extractionStatus === 'low-quality'
+          ? 'Uploaded (extraction may be incomplete)'
+          : 'Document uploaded successfully');
+      }
     };
     input.click();
   }
@@ -886,6 +897,67 @@ function DocumentsTab() {
     await deleteDocument(id);
     await load();
     flash('Deleted');
+  }
+
+  // Extract structured data from resume text and merge into the profile
+  // (only empty fields) plus seed the knowledge base (skipping duplicates).
+  async function importResumeData(resumeText: string): Promise<string> {
+    try {
+      const { extractResumeData } = await import('../../src/documents/resumeExtractor');
+      const { fields, qa } = extractResumeData(resumeText);
+
+      let profile = await getDefaultProfile();
+      if (!profile) profile = createDefaultProfile();
+
+      // Fill only empty profile fields — never overwrite existing values.
+      let filledCount = 0;
+      const updated: UserProfile = { ...profile };
+      for (const [key, value] of Object.entries(fields)) {
+        if (!value) continue;
+        const k = key as keyof UserProfile;
+        const existing = updated[k];
+        if (typeof existing === 'string' && existing.trim() === '') {
+          (updated[k] as string) = value;
+          filledCount++;
+        }
+      }
+      if (filledCount > 0) {
+        await saveProfile(updated);
+      }
+
+      // Seed knowledge base with resume-derived Q&A, skipping near-duplicates.
+      let qaCount = 0;
+      const existingEntries = await getAllKnowledgeEntries();
+      for (const item of qa) {
+        if (!item.answer.trim()) continue;
+        const dup = existingEntries.some(
+          (e) => e.question.toLowerCase() === item.question.toLowerCase(),
+        );
+        if (dup) continue;
+        await saveKnowledgeEntry({
+          id: crypto.randomUUID(),
+          question: item.question,
+          answer: item.answer,
+          keywords: item.question.toLowerCase().split(/\s+/).filter((w) => w.length > 2),
+          domain: '',
+          category: item.category,
+          usageCount: 0,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        });
+        qaCount++;
+      }
+
+      if (filledCount === 0 && qaCount === 0) {
+        return 'Resume uploaded — no new fields to import';
+      }
+      return `Resume imported — ${filledCount} field(s), ${qaCount} Q&A added`;
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        console.error('[AutoFeel][ResumeImport] Failed', err);
+      }
+      return '';
+    }
   }
 
   function formatSize(bytes: number): string {
