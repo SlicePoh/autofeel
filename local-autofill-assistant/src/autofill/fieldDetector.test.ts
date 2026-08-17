@@ -161,6 +161,73 @@ describe('detectActiveField', () => {
     });
   });
 
+  describe('parent-chain question resolution', () => {
+    it('finds the question in a preceding sibling div', () => {
+      document.body.innerHTML = `
+        <div class="question-block">
+          <div class="q-title">What is your greatest strength?</div>
+          <div class="answer-wrapper">
+            <textarea name="answer"></textarea>
+          </div>
+        </div>`;
+      const textarea = document.querySelector('textarea')!;
+      textarea.focus();
+
+      const result = detectActiveField();
+      expect(result).not.toBeNull();
+      expect(result!.label).toBe('What is your greatest strength?');
+    });
+
+    it('prefers the parent-chain question over a generic placeholder', () => {
+      document.body.innerHTML = `
+        <div class="question-block">
+          <label class="q-title">Why do you want to work here?</label>
+          <div class="answer-wrapper">
+            <textarea placeholder="Type your answer here..."></textarea>
+          </div>
+        </div>`;
+      const textarea = document.querySelector('textarea')!;
+      textarea.focus();
+
+      const result = detectActiveField();
+      expect(result!.label).toBe('Why do you want to work here?');
+    });
+
+    it('keeps long question text (over 120 chars)', () => {
+      const longQuestion =
+        'Describe a situation where you had to work with a difficult team member and explain in detail how you resolved the conflict effectively.';
+      document.body.innerHTML = `
+        <div class="question-block">
+          <div class="q-title">${longQuestion}</div>
+          <div><div><textarea name="answer"></textarea></div></div>
+        </div>`;
+      const textarea = document.querySelector('textarea')!;
+      textarea.focus();
+
+      const result = detectActiveField();
+      expect(result!.label).toBe(longQuestion);
+    });
+
+    it('does not grab a neighboring field label as its own', () => {
+      document.body.innerHTML = `
+        <div class="form">
+          <div class="field">
+            <div class="q-title">First name</div>
+            <input name="first" />
+          </div>
+          <div class="field">
+            <div class="q-title">Last name</div>
+            <input name="last" />
+          </div>
+        </div>`;
+      const lastInput = document.querySelector('input[name="last"]') as HTMLInputElement;
+      lastInput.focus();
+
+      const result = detectActiveField();
+      expect(result!.label).toBe('Last name');
+    });
+  });
+
   describe('field metadata', () => {
     it('captures placeholder', () => {
       const input = createInput({ type: 'text', placeholder: 'Enter name' });

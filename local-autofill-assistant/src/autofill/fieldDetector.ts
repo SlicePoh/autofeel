@@ -70,23 +70,37 @@ function resolveLabel(el: Element): string {
       if (parts.length > 0) return normalize(parts.join(' '));
     }
 
-    // 5. placeholder
+    // 5. Walk up the parent/div chain to find the question this field belongs to.
+    // This is the primary signal for custom form widgets (job applications,
+    // surveys) where the question text lives in an ancestor div rather than a
+    // <label>. Prefer it over the placeholder, which is often a generic hint
+    // like "Type your answer here".
+    const ancestorText = nearestPrecedingText(el);
+    if (ancestorText) return ancestorText;
+
+    // 6. placeholder (last-resort fallback)
     const placeholder = (el as HTMLInputElement).placeholder;
     if (placeholder) return normalize(placeholder);
 
-    // 6. Nearest preceding text
-    return nearestPrecedingText(el);
+    return '';
   } catch {
     return '';
   }
+}
+
+// Returns true if an element contains its own form control, meaning any text
+// inside it belongs to a *different* field and must not be used as this
+// field's label.
+function containsFormControl(el: Element): boolean {
+  return !!el.querySelector('input, textarea, select, [contenteditable="true"], [role="textbox"]');
 }
 
 function nearestPrecedingText(el: Element): string {
   try {
     let current: Element | null = el;
 
-    // Walk up to 5 ancestor levels looking for label-like text
-    for (let depth = 0; depth < 5 && current; depth++) {
+    // Walk up to 6 ancestor levels looking for label-like text
+    for (let depth = 0; depth < 6 && current; depth++) {
       const parent: Element | null = current.parentElement;
       if (!parent) break;
 
@@ -94,7 +108,7 @@ function nearestPrecedingText(el: Element): string {
       const dataLabel = parent.getAttribute('data-label') ?? parent.getAttribute('data-automation-label') ?? '';
       if (dataLabel.trim()) return normalize(dataLabel);
       const title = parent.getAttribute('title');
-      if (title && title.trim().length > 1 && title.trim().length < 80) return normalize(title);
+      if (title && title.trim().length > 1 && title.trim().length < 200) return normalize(title);
 
       const children: ChildNode[] = Array.from(parent.childNodes);
       const childIndex = children.indexOf(current as ChildNode);
@@ -108,15 +122,18 @@ function nearestPrecedingText(el: Element): string {
           if (text && text.length > 1) return text;
         }
         if (node instanceof HTMLElement) {
+          // Skip siblings that hold another field — their text is not our label
+          if (containsFormControl(node)) continue;
+
           // Check the element's own label-like attributes first
           const nodeDataLabel = node.getAttribute('data-label') ?? '';
           if (nodeDataLabel.trim()) return normalize(nodeDataLabel);
 
           const tag = node.tagName;
-          if (tag === 'SPAN' || tag === 'DIV' || tag === 'P' || tag === 'STRONG' || tag === 'EM' || tag === 'LABEL' || tag === 'B') {
+          if (tag === 'SPAN' || tag === 'DIV' || tag === 'P' || tag === 'STRONG' || tag === 'EM' || tag === 'LABEL' || tag === 'B' || tag === 'H1' || tag === 'H2' || tag === 'H3' || tag === 'H4' || tag === 'H5' || tag === 'H6') {
             const text = normalize(node.textContent ?? '');
-            // Only use short text — long blocks are unlikely to be labels
-            if (text && text.length > 1 && text.length < 120) return text;
+            // Questions can be long — allow up to 300 chars, reject huge blocks
+            if (text && text.length > 1 && text.length <= 300) return text;
           }
         }
       }
