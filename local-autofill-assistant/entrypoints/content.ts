@@ -8,6 +8,7 @@ import { captureSelectionContext } from '../src/context/selectionContext';
 import { captureCursorContext, isLongFormField } from '../src/context/cursorContext';
 import { sendToBackground } from '../src/messaging/handlers';
 import { GhostTextManager } from '../src/ai/generation';
+import { getSettings, onSettingsChanged } from '../src/storage/settingsStore';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -22,61 +23,119 @@ export default defineContentScript({
     let autofillDebounce: ReturnType<typeof setTimeout> | null = null;
     let currentFieldElement: Element | null = null;
 
-    
-    // FEATURE: Autofill suggestions on focus
-    
+    // Whether AutoFeel is active on this page. Reflects the master `enabled`
+    // switch and the per-site block list so that turning the app off for a
+    // website disables ALL features here, not just background suggestions.
+    let active = true;
+    const currentDomain = location.hostname;
 
-    document.addEventListener('focusin', () => {
-      if (autofillDebounce) clearTimeout(autofillDebounce);
+    function computeActive(settings: { enabled: boolean; blockedDomains: string[] }): boolean {
+      if (!settings.enabled) return false;
+      return !settings.blockedDomains.some((d) => d && currentDomain.endsWith(d));
+    }
 
-      autofillDebounce = setTimeout(async () => {
-        const fieldMeta = detectActiveField();
-        if (!fieldMeta) {
-          card.hide();
-          currentFieldElement = null;
-          return;
-        }
-
-        currentFieldElement = document.activeElement;
-        const data = await requestSuggestion(fieldMeta);
-
-        // Runtime validation: never show empty cards
-        if (!data?.suggestion || data.suggestion.trim().length === 0) {
-          if (import.meta.env.DEV && data) {
-            console.warn('[AutoFeel][Suggestion] Empty suggestion value, not showing card', {
-              slot: data.slot,
-              source: data.source,
-              confidence: data.confidence,
-              hasValue: Boolean(data.suggestion),
-            });
-          }
-          return;
-        }
-
-        // Make sure the same field is still focused
-        if (document.activeElement !== currentFieldElement) return;
-        if (!currentFieldElement) return;
-
-        // Check if we should suggest (don't replace existing matching values)
-        const currentValue = getCurrentFieldValue(currentFieldElement);
-        if (!shouldSuggest(currentValue, data.suggestion)) {
-          if (import.meta.env.DEV) {
-            console.debug('[AutoFeel][Suggestion] Skipping — field already has matching value');
-          }
-          return;
-        }
-
-        card.show(currentFieldElement, data, {
-          onAccept: (value: string) => {
-            if (currentFieldElement) {
-              insertValue(currentFieldElement, value);
-              reportAccepted(fieldMeta.fieldId, value);
-            }
-          },
-          onDismiss: () => {},
-        });
-      }, 150);
+    void getSettings().then((s) => {
+      active = computeActive(s);
+      if (!active) {
+        card.hide();
+        hideReplyButton();
+        ghostText.dismiss();
+      }
     });
+
+    onSettingsChanged((next) => {
+      active = computeActive(next);
+      if (!active) {
+        card.hide();
+        hideReplyButton();
+        ghostText.dismiss();
+        currentFieldElement = null;
+      }
+    });
+
+    // Returns true if a click/focus target is an editable field we handle.
+    function isFieldTarget(el: EventTarget | null): el is Element {
+      if (!(el instanceof Element)) return false;
+      const tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (el instanceof HTMLElement && el.isContentEditable) return true;
+      return el.getAttribute('role') === 'textbox';
+    }
+
+    
+    // FEATURE: Autofill suggestions on focus / click
+
+    async function runAutofill(): Promise<void> {
+      if (!active) return;
+
+      const fieldMeta = detectActiveField();
+      if (!fieldMeta) {
+        card.hide();
+        currentFieldElement = null;
+        return;
+      }
+
+      currentFieldElement = document.activeElement;
+      const data = await requestSuggestion(fieldMeta);
+
+      // Runtime validation: never show empty cards
+      if (!data?.suggestion || data.suggestion.trim().length === 0) {
+        if (import.meta.env.DEV && data) {
+          console.warn('[AutoFeel][Suggestion] Empty suggestion value, not showing card', {
+            slot: data.slot,
+            source: data.source,
+            confidence: data.confidence,
+            hasValue: Boolean(data.suggestion),
+          });
+        }
+        return;
+      }
+
+      // Make sure the same field is still focused
+      if (document.activeElement !== currentFieldElement) return;
+      if (!currentFieldElement) return;
+
+      // Check if we should suggest (don't replace existing matching values)
+      const currentValue = getCurrentFieldValue(currentFieldElement);
+      if (!shouldSuggest(currentValue, data.suggestion)) {
+        if (import.meta.env.DEV) {
+          console.debug('[AutoFeel][Suggestion] Skipping — field already has matching value');
+        }
+        return;
+      }
+
+      card.show(currentFieldElement, data, {
+        onAccept: (value: string) => {
+          if (currentFieldElement) {
+            insertValue(currentFieldElement, value);
+            reportAccepted(fieldMeta.fieldId, value);
+          }
+        },
+        onDismiss: () => {},
+      });
+    }
+
+    function scheduleAutofill(): void {
+      if (!active) return;
+      if (autofillDebounce) clearTimeout(autofillDebounce);
+      autofillDebounce = setTimeout(() => {
+        autofillDebounce = null;
+        void runAutofill();
+      }, 150);
+    }
+
+    document.addEventListener('focusin', scheduleAutofill);
+
+    // Re-trigger on click for fields that are already focused (focusin won't
+    // fire again). This makes suggestions reappear reliably when a user clicks
+    // back into a field after dismissing, or when the initial focus was missed.
+    document.addEventListener('click', (e) => {
+      if (!active) return;
+      if (!isFieldTarget(e.target)) return;
+      if (card.isVisible()) return;
+      scheduleAutofill();
+    });
+
 
     document.addEventListener('focusout', () => {
       if (autofillDebounce) {
@@ -103,6 +162,7 @@ export default defineContentScript({
     let replyActionBtn: HTMLDivElement | null = null;
 
     document.addEventListener('mouseup', () => {
+      if (!active) return;
       if (selectionDebounce) clearTimeout(selectionDebounce);
 
       selectionDebounce = setTimeout(() => {
@@ -281,6 +341,7 @@ export default defineContentScript({
 
     document.addEventListener('input', (e) => {
       const target = e.target;
+      if (!active) return;
       if (!(target instanceof Element)) return;
       if (!isLongFormField(target)) return;
 

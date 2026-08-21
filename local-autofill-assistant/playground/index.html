@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AutoFeel Playground (no extension needed)</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #f4f1ea;
+        color: #2b2b2b;
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        min-height: 100vh;
+      }
+      .form-col { padding: 32px 40px; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      .hint { color: #7a6b52; font-size: 13px; margin: 0 0 24px; }
+      fieldset {
+        border: 1px solid #d8cfba;
+        border-radius: 8px;
+        padding: 16px 18px 20px;
+        margin: 0 0 20px;
+        background: #fffdf8;
+      }
+      legend { font-weight: 600; font-size: 14px; padding: 0 6px; }
+      .q-block { margin: 0 0 18px; }
+      .q-title { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+      label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+      input, textarea, select {
+        width: 100%;
+        padding: 9px 11px;
+        font-size: 14px;
+        border: 1px solid #cbbfa6;
+        border-radius: 6px;
+        background: #fff;
+        font-family: inherit;
+      }
+      input:focus, textarea:focus, select:focus {
+        outline: 2px solid #8b6914;
+        outline-offset: 1px;
+      }
+      textarea { min-height: 70px; resize: vertical; }
+      .panel {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        height: 100vh;
+        overflow: auto;
+        padding: 24px;
+        background: #2b2620;
+        color: #ece3d2;
+        font-size: 13px;
+      }
+      .panel h2 { font-size: 14px; margin: 0 0 12px; color: #d8b878; }
+      .row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid #453d31; }
+      .row .k { color: #a89a80; }
+      .row .v { text-align: right; word-break: break-word; }
+      .match { margin-top: 16px; padding: 12px; border-radius: 6px; background: #37302650; border: 1px solid #5a4e3a; }
+      .match.good { border-color: #6b8e3a; }
+      .match.none { border-color: #8e4a3a; }
+      .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+      .badge.good { background: #4a6b1e; color: #eaf5d0; }
+      .badge.none { background: #6b2e1e; color: #f5d8d0; }
+      .empty { color: #8a7d66; font-style: italic; }
+    </style>
+  </head>
+  <body>
+    <div class="form-col">
+      <h1>AutoFeel Playground</h1>
+      <p class="hint">
+        Click or focus any field. The panel on the right shows what AutoFeel
+        detects as the <strong>question</strong> and which profile value it would
+        suggest — using the exact detection and rule-matching code from the
+        extension, running as a plain web page. No extension install required.
+      </p>
+
+      <fieldset>
+        <legend>Standard labels</legend>
+        <div class="q-block">
+          <label for="pg-email">Email Address</label>
+          <input id="pg-email" name="email" type="email" placeholder="you@example.com" />
+        </div>
+        <div class="q-block">
+          <label for="pg-phone">Phone number</label>
+          <input id="pg-phone" name="phone" type="tel" />
+        </div>
+        <div class="q-block">
+          <label for="pg-first">First name</label>
+          <input id="pg-first" name="firstName" type="text" autocomplete="given-name" />
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Question sits in a parent div (custom widget)</legend>
+        <div class="q-block">
+          <div class="q-title">What is your current company?</div>
+          <div class="wrap"><input name="cmp_field" type="text" /></div>
+        </div>
+        <div class="q-block">
+          <div class="q-title">Where did you go to university?</div>
+          <div class="wrap"><div class="inner"><input name="edu_field" type="text" /></div></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>camelCase / snake_case names, no label</legend>
+        <div class="q-block"><input name="emailAddress" type="text" placeholder="Type here" /></div>
+        <div class="q-block"><input name="user_linked_in" type="text" placeholder="Type here" /></div>
+        <div class="q-block"><input id="jobTitle" type="text" placeholder="Type here" /></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Open-ended (long question, generic placeholder)</legend>
+        <div class="q-block">
+          <div class="q-title">
+            Describe a situation where you demonstrated leadership and explain the
+            outcome in as much detail as you can.
+          </div>
+          <textarea placeholder="Type your answer here..."></textarea>
+        </div>
+      </fieldset>
+    </div>
+
+    <aside class="panel">
+      <h2>Detection result</h2>
+      <div id="results"><p class="empty">Focus or click a field to begin…</p></div>
+    </aside>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
